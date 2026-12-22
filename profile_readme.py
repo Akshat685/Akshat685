@@ -8,6 +8,12 @@ from xml.etree import ElementTree
 import config as c
 
 RAW = f"https://raw.githubusercontent.com/{c.USER}/{c.USER}/refs/heads/main/"
+PROFILE = f"https://github.com/{c.USER}"
+PROJECT_PAGES = {
+    "AI & Search": "docs/projects-ai-search.md",
+    "Full Stack": "docs/projects-full-stack.md",
+    "3D & Tools": "docs/projects-3d-tools.md",
+}
 
 VERSIONED_SVGS = {
     "stack",
@@ -51,6 +57,57 @@ def views_url(p: c.Palette) -> str:
     )
 
 
+def project_section(media: dict[str, bytes], category: str = "All") -> str:
+    """Use ordinary GitHub links for category views and independent card actions."""
+    destinations = {
+        "All": f"{PROFILE}#featured-projects",
+        **{label: f"{PROFILE}/{c.USER}/blob/main/{path}" for label, path in PROJECT_PAGES.items()},
+    }
+    tabs = []
+    for label, url in destinations.items():
+        text = f"<code>{escape(label)}</code>"
+        tabs.append(f"<strong>{text}</strong>" if label == category else f'<a href="{url}">{text}</a>')
+
+    cards = []
+    for project in c.PROJECTS:
+        if category != "All" and project.category != category:
+            continue
+        path = f"assets/projects/{project.stem}-app.png"
+        src = asset_url(path, media[path]) if path in media else RAW + path
+        name = escape(project.name)
+        img = f'<img src="{src}" width="100%" alt="{name} application screenshot">'
+        actions = []
+        if project.slug:
+            actions.append(f'<a href="{PROFILE}/{project.slug}">Repo</a>')
+        if project.demo:
+            demo = escape(project.demo)
+            img = f'<a href="{demo}">{img}</a>'
+            name += f' <a href="{demo}" title="Open {name}">↗&#xfe0e;</a>'
+            actions.append(f'<a href="{demo}">Live</a>')
+        if not actions:
+            actions.append("<em>Private / in progress</em>")
+        actions.append(f'<a href="{RAW}assets/3d/{project.diorama}.gif">3D&nbsp;preview</a>')
+        tags = " ".join(f"<code>{escape(tag)}</code>" for tag in project.tech)
+        cards.append(
+            f'{img}<p><strong>{name}</strong><br><sub>{escape(project.summary)}</sub></p>'
+            f'<p>{tags}<br><br><sup>{" &nbsp; ".join(actions)}</sup></p>'
+        )
+
+    rows = []
+    for i in range(0, len(cards), 2):
+        pair = cards[i:i + 2]
+        size = 'width="50%"' if len(pair) == 2 else 'colspan="2"'
+        cells = [f'<td {size} valign="top">{card}</td>' for card in pair]
+        rows.append("<tr>\n" + "\n".join(cells) + "\n</tr>")
+    return "\n\n".join([
+        "<p><sub><samp>03 / SELECTED WORK</samp></sub></p>",
+        f"<h2>{c.LABELS['projects']}</h2>",
+        "<p>Open a screenshot to try the live app, or explore its 3D preview.</p>",
+        '<p>' + " &nbsp; ".join(tabs) + '</p>',
+        "<table>\n" + "\n".join(rows) + "\n</table>",
+    ])
+
+
 def readme(files: dict[str, str], media_bytes: dict[str, bytes] | None = None) -> str:
     """Compose the full redesigned profile README with verified links and accessible text."""
     name = " ".join(c.NAME)
@@ -67,12 +124,6 @@ def readme(files: dict[str, str], media_bytes: dict[str, bytes] | None = None) -
             alt,
             width,
         )
-
-    def project_pic(stem: str, alt: str, width: str = "100%") -> str:
-        dark, light = f"assets/projects/{stem}.png", f"assets/projects/{stem}-light.png"
-        d_url = asset_url(dark, media[dark]) if dark in media else f"{RAW}{dark}"
-        l_url = asset_url(light, media[light]) if light in media else f"{RAW}{light}"
-        return picture(d_url, l_url, alt, width)
 
     def description(stem: str) -> str:
         svg = ElementTree.fromstring(files[f"{stem}.svg"])
@@ -103,34 +154,6 @@ def readme(files: dict[str, str], media_bytes: dict[str, bytes] | None = None) -
         l_url = asset_url(light, media[light]) if light in media else f"{RAW}{light}"
         return picture(d_url, l_url, alt, width)
 
-    # GitHub-native 2-column table: each project card stays paired with its own Repo & Live links!
-    project_cells = []
-    for project in c.PROJECTS:
-        alt = f"{project.name} — {' '.join(project.summary)} ({project.tech})"
-        img = project_pic(project.stem, alt, "100%")
-        if project.slug:
-            img = f'<a href="{account}/{project.slug}">{img}</a>'
-        elif project.demo:
-            img = f'<a href="{escape(project.demo)}">{img}</a>'
-        action_links = []
-        if project.slug:
-            action_links.append(f'<a href="{account}/{project.slug}">Repo ↗</a>')
-        if project.demo:
-            action_links.append(f'<a href="{escape(project.demo)}">Live ↗</a>')
-        footer = (
-            " &nbsp; · &nbsp; ".join(action_links)
-            if action_links
-            else "<em>Private / in progress</em>"
-        )
-        project_cells.append(
-            f'<td width="50%" valign="top" align="center">{img}<br><sub>{footer}</sub></td>'
-        )
-
-    rows = []
-    for i in range(0, len(project_cells), 2):
-        rows.append("<tr>\n" + "\n".join(project_cells[i : i + 2]) + "\n</tr>")
-    project_table = "<table>\n" + "\n".join(rows) + "\n</table>"
-
     sections = [
         "<!-- Generated by generate_profile.py. Edit config.py, artwork.py and profile_readme.py. -->",
         # 01. Cinematic 3D Hero Workspace
@@ -148,8 +171,7 @@ def readme(files: dict[str, str], media_bytes: dict[str, bytes] | None = None) -
         f"<h2>{c.LABELS['badges']}</h2>",
         center(svg_pic("stack", description("stack"), "762")),
         # 05. Featured Projects (Self-contained cards in GitHub-native 2-column table)
-        f"<h2>{c.LABELS['projects']}</h2>",
-        project_table,
+        project_section(media),
         # 06. GitHub Analytics (Radial Rings + Language Donut)
         f"<h2>{c.LABELS['overview']}</h2>",
         center(

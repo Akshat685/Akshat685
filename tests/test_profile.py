@@ -182,12 +182,13 @@ class GraphicsTests(unittest.TestCase):
         self.assertEqual(markup, profile_readme.readme(files, media))
         images = ReadmeImages()
         images.feed(markup)
-        self.assertEqual(len(images.images) * 2, len(images.sources))
+        themed = [img for img in images.images if not img["src"].split("?")[0].endswith("-app.png")]
+        self.assertEqual(len(themed) * 2, len(images.sources))
         self.assertTrue(all(i.get("alt") for i in images.images))
         for i, src in enumerate(images.sources):
             self.assertIn("light" if i % 2 else "dark", src["media"])
             if i % 2:
-                self.assertEqual(src["srcset"], images.images[i // 2]["src"])
+                self.assertEqual(src["srcset"], themed[i // 2]["src"])
         self.assertIn(" ".join(c.NAME), markup)
         self.assertIn("mailto:" + c.EMAIL, markup)
         self.assertIn(c.LINKEDIN, markup)
@@ -199,6 +200,31 @@ class GraphicsTests(unittest.TestCase):
                 )
             if project.demo:
                 self.assertIn(f'href="{project.demo}"', markup)
+
+    def test_project_cards_and_category_pages(self):
+        media = generate_profile.load_media_bytes()
+        pages = profile_readme.PROJECT_PAGES
+        self.assertEqual(set(pages), {p.category for p in c.PROJECTS})
+        for category, path in {"All": "README.md", **pages}.items():
+            section = profile_readme.project_section(media, category)
+            saved = (ROOT / path).read_text(encoding="utf-8")
+            self.assertIn(section, saved)
+            for label, target in pages.items():
+                self.assertEqual(target in section, label != category)
+            for project in c.PROJECTS:
+                image = f"assets/projects/{project.stem}-app.png"
+                self.assertIn(image, media)
+                if category not in ("All", project.category):
+                    self.assertNotIn(image, section)
+                    continue
+                self.assertEqual(section.count(image), 1)
+                self.assertIn(f"/{project.diorama}.gif", section)
+                for tag in project.tech:
+                    self.assertIn(f"<code>{tag}</code>", section)
+                if project.demo:
+                    self.assertIn(f'<a href="{project.demo}"><img', section)
+                else:
+                    self.assertIn("Private / in progress", section)
 
     def test_local_preview_is_offline_and_current(self):
         files = {

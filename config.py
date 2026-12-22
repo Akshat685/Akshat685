@@ -38,8 +38,9 @@ class Project:
     name: str
     slug: str
     demo: str
-    summary: tuple[str, str]
-    tech: str
+    category: str
+    summary: str
+    tech: tuple[str, ...]
 
 
 # All slugs, descriptions and demo URLs verified against Akshat's actual repos (HTTP 200).
@@ -51,8 +52,9 @@ PROJECTS = (
         "CiteCrawl",
         "CiteCrawl-Rag-Chatbot",
         "https://webcrawl-red.vercel.app",
-        ("Crawl a website, index chunks and", "answer questions with source links."),
-        "Next.js · TypeScript · RAG · OpenAI / Gemini",
+        "AI & Search",
+        "Ask questions about a website and get answers with linked source excerpts.",
+        ("Next.js", "TypeScript", "Tailwind CSS", "Cheerio"),
     ),
     Project(
         "workforce",
@@ -60,8 +62,9 @@ PROJECTS = (
         "Workforce Pulse",
         "Workforce-Pulse",
         "https://workforce-pulse-seven.vercel.app",
-        ("Join activity logs and team data", "to surface time and cost leaks."),
-        "Next.js · TypeScript · Recharts · Three.js",
+        "3D & Tools",
+        "Combine activity logs and team data to find where time and money go.",
+        ("Next.js", "TypeScript", "Recharts", "Three.js"),
     ),
     Project(
         "flowboard",
@@ -69,8 +72,9 @@ PROJECTS = (
         "Flowboard",
         "Flowboard",
         "https://flowboard-blond.vercel.app",
-        ("Real-time Kanban boards synced", "across sessions via Socket.IO."),
-        "React · Express · MongoDB · Socket.IO",
+        "Full Stack",
+        "Keep Kanban boards in sync across sessions with Socket.IO.",
+        ("React", "Express", "MongoDB", "Socket.IO"),
     ),
     Project(
         "gymfuel",
@@ -78,8 +82,9 @@ PROJECTS = (
         "GymFuel",
         "GymFuel-Project",
         "https://gymfuel-project.vercel.app",
-        ("Nutrition coaching workspace with", "an interactive 3D Three.js shaker."),
-        "React · Three.js · Redux · MongoDB",
+        "3D & Tools",
+        "Manage clients and meal plans in a coaching workspace with a 3D shaker.",
+        ("React", "Three.js", "Redux Toolkit", "Express"),
     ),
     Project(
         "converter",
@@ -87,8 +92,9 @@ PROJECTS = (
         "File Converter",
         "Fileconverter",
         "https://fileconverter-sand.vercel.app",
-        ("Multi-format document and media", "conversion with Drive & Dropbox."),
-        "React · TypeScript · Express · Sharp / FFmpeg",
+        "Full Stack",
+        "Convert documents and media from Google Drive or Dropbox.",
+        ("React", "TypeScript", "Tailwind CSS", "Express"),
     ),
     Project(
         "invytrack",
@@ -96,8 +102,9 @@ PROJECTS = (
         "Invy Track",
         "",
         "",
-        ("Pharmacy inventory workspace for", "batches, expiry alerts and stock."),
-        "React · MUI · Chart.js · Express · MongoDB",
+        "Full Stack",
+        "Track pharmacy stock, medicine batches and upcoming expiry dates.",
+        ("React", "MUI", "Chart.js", "Express"),
     ),
 )
 
@@ -118,7 +125,7 @@ LABELS = {
     "lanyard": "Developer identity",
     "editor": "profile.ts",
     "badges": "Technology ecosystem",
-    "projects": "Featured projects",
+    "projects": "Featured Projects",
     "stats": "GitHub analytics",
     "overview": "GitHub analytics",
     "langs": "Language distribution",

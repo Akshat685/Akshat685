@@ -47,6 +47,7 @@ async function main() {
             [...document.images].every((img) => {
               if (!img.complete || !img.naturalWidth) return false;
               const src = img.currentSrc || img.src;
+              if (img.closest('td')) return src.endsWith('-app.png');
               return isLight ? /-light(?:\.|-static\.)/.test(src) : !/-light(?:\.|-static\.)/.test(src);
             }),
           theme === 'light',
@@ -105,7 +106,9 @@ async function main() {
     await page.selectOption('#width', '375');
     await page.click('#expand');
     await page.waitForFunction(() =>
-      [...document.images].every((i) => /-light(?:\.|-static\.)/.test(i.currentSrc || i.src) && i.naturalWidth > 0)
+      [...document.images].every((i) =>
+        i.naturalWidth > 0 && (i.closest('td') ? i.src.endsWith('-app.png') : /-light(?:\.|-static\.)/.test(i.currentSrc || i.src))
+      )
     );
     assert.equal(await page.locator('details[open]').count(), 1);
 
