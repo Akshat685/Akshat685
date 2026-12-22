@@ -30,7 +30,7 @@ jobs:
         run: python -m unittest discover -s tests
       - name: Commit changed profile assets only
         run: |
-          git add -- ./*.svg README.md public-stats.json public-calendar.json
+          git add -- ./*.svg README.md preview/index.html public-stats.json public-calendar.json
           if git diff --cached --quiet; then
             echo "Profile is current"
             exit 0

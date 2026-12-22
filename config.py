@@ -8,43 +8,68 @@ NAME = ("Akshat", "Shettigar")
 TITLES = ("Full Stack Developer", "AI Engineer", "Open Source Contributor")
 EMAIL = "akshatshettigar2001@gmail.com"
 LINKEDIN = "https://www.linkedin.com/in/akshat-shettigar-dev/"
-BIO = "I build web apps with React and Node.js. My project CiteCrawl lets you ask questions about a website and follow the answers back to the source."
-QUOTE = "First, solve the problem. Then, write the code."
-SIGNOFF = "Always learning, always building."
+PORTFOLIO = "https://akshat-shettigar-portfolio.vercel.app/"
+BIO = "I build web apps with React and Node.js, from search tools to dashboards for small teams."
 STATUS = "Open to collaboration"
 SKILLS = (
-    ("TS", "TypeScript"),
-    ("JS", "JavaScript"),
-    ("atom", "React"),
-    ("N", "Next.js"),
-    ("hex", "Node.js"),
-    ("leaf", "MongoDB"),
-    ("wave", "Tailwind"),
-    ("api", "GraphQL"),
-    ("html", "HTML"),
-    ("css", "CSS"),
-    ("layers", "RAG"),
-    ("spark", "LLMs"),
+    ("Frontend", "React, Next.js, TypeScript, Tailwind CSS"),
+    ("Backend", "Node.js, Express, MongoDB, GraphQL"),
+    ("AI & search", "RAG, embeddings, language models"),
 )
+
+
+@dataclass(frozen=True)
+class Project:
+    stem: str
+    name: str
+    slug: str
+    summary: tuple[str, str]
+    tech: str
+
+
 PROJECTS = (
-    (
+    Project(
+        "projects",
+        "CiteCrawl",
+        "CiteCrawl-Rag-Chatbot",
+        ("Ask questions about a site and", "trace answers to the source text."),
+        "Next.js  ·  TypeScript  ·  RAG",
+    ),
+    Project(
+        "pulse",
         "Workforce Pulse",
         "Workforce-Pulse",
-        "Next.js, TypeScript, Tailwind CSS, Recharts, PapaParse",
+        ("See where teams spend time", "and what that work costs."),
+        "Next.js  ·  Recharts  ·  TypeScript",
     ),
-    (
-        "CiteCrawl · Chat with Website",
-        "CiteCrawl-Rag-Chatbot",
-        "Next.js, TypeScript, Cheerio, OpenAI SDK, Gemini API",
+    Project(
+        "flowboard",
+        "Flowboard",
+        "Flowboard",
+        ("Organize tasks on Kanban boards", "that sync across sessions."),
+        "React  ·  Express  ·  Socket.IO",
     ),
-    (
+    Project(
+        "gymfuel",
+        "GymFuel",
+        "GymFuel-Project",
+        ("Plan meals and manage nutrition", "records for coaching clients."),
+        "React  ·  Three.js  ·  MongoDB",
+    ),
+    Project(
+        "converter",
         "File Converter",
         "Fileconverter",
-        "React, TypeScript, Node.js, Express, Dropbox API, Google API",
+        ("Convert files with Google Drive", "and Dropbox integrations."),
+        "React  ·  TypeScript  ·  Node.js",
     ),
-    ("Flowboard", "Flowboard", "MongoDB, Express, React, Node.js, JavaScript"),
-    ("GymFuel", "GymFuel-Project", "React, Three.js, Redux Toolkit, Express, MongoDB"),
-    ("InvyTrack", "", "MongoDB, Express, React, Node.js"),
+    Project(
+        "invytrack",
+        "Invy Track",
+        "",
+        ("Track medicine batches, expiry", "dates and pharmacy stock."),
+        "React  ·  Node.js  ·  MongoDB",
+    ),
 )
 # Syntax highlighting for the small TypeScript editor
 CODE = (
@@ -55,26 +80,26 @@ CODE = (
     (("muted", "} "), ("accent", "as const"), ("muted", ";")),
 )
 LABELS = {
-    "lanyard": "Developer ID",
+    "lanyard": "Developer profile",
     "editor": "stack.ts",
-    "badges": "Tools & techniques",
-    "projects": "Selected projects",
-    "stats": "Public activity",
-    "overview": "GitHub at a glance",
+    "badges": "Toolkit",
+    "projects": "Selected work",
+    "stats": "Repositories & activity",
+    "overview": "GitHub activity",
     "langs": "Top languages",
-    "trophies": "Milestones",
+    "trophies": "Milestones & contribution history",
     "empty": "No public data available",
     "activity": "Contributions",
     "contributions": "GitHub contributions",
     "ending": "ending",
     "year": "Past 365 days",
     "current": "Current streak",
-    "longest": "Best streak",
+    "longest": "Longest streak",
     "days": "days",
     "day": "day",
     "period": "Last 30 days",
-    "connect": "Let’s connect",
-    "language_basis": "By bytes in non-fork repositories",
+    "connect": "Get in touch",
+    "language_basis": "Share of code in non-fork repositories",
     "views": "Profile views",
     "snake": "Snake tracing my GitHub contribution calendar",
 }
@@ -106,42 +131,51 @@ class Palette:
     accent: str
     success: str
     warning: str
-    ink: str = "#171d21"
-    paper: str = "#fff6de"
-    copper: str = "#ff773e"
-    rust: str = "#ac381d"
-    sea: str = "#53c6b1"
+    art: tuple[str, ...]
+    sky: tuple[str, ...]
+    hills: tuple[str, ...]
+    sun: str
 
 
 DARK = Palette(
-    "#10171c",
-    "#172127",
-    "#36454a",
-    "#fff7e8",
-    "#b3c4c8",
-    "#ff8958",
-    "#69d9c1",
-    "#f7cd7f",
+    "#0d1117",
+    "#121922",
+    "#283342",
+    "#f0f5fc",
+    "#acbbcd",
+    "#92c6ff",
+    "#7ddac0",
+    "#f1bd90",
+    ("#84b9fa", "#66d4c1", "#ac9cf5", "#e7a384", "#83cfe2", "#a3cc91"),
+    ("#0a1528", "#203f65", "#7196be", "#f8c3a5"),
+    ("#536e92", "#385476", "#233e60", "#152b47", "#0d1c32", "#081426"),
+    "#fff1d8",
 )
 LIGHT = Palette(
-    "#fffaf0",
-    "#f6f1e6",
-    "#cdc8bb",
-    "#15232a",
-    "#485959",
-    "#ad3512",
-    "#006656",
-    "#895200",
+    "#ffffff",
+    "#f8fafc",
+    "#dbe2ec",
+    "#122139",
+    "#475b72",
+    "#17539a",
+    "#096250",
+    "#90491b",
+    ("#2364b0", "#087465", "#6448b6", "#a64f28", "#1a7696", "#447344"),
+    ("#c1d9ee", "#d4e6f5", "#fff1da", "#ffceaa"),
+    ("#b5c3d1", "#8ca6bf", "#6083a5", "#3b5e83", "#284865", "#183857"),
+    "#fffcdf",
 )
 THEMES = {"dark": DARK, "light": LIGHT}
 
-# Type, sizes, motion and spacing
-SANS = "Arial,Helvetica,'Segoe UI',sans-serif"
+SANS = "'Segoe UI',-apple-system,BlinkMacSystemFont,Arial,sans-serif"
 MONO = "Consolas,'Liberation Mono','Courier New',monospace"
-WIDE, CARD, RADIUS, PAD = 660, 400, 14, 22
-HERO_H, PASS_H, TECH_H, INDEX_H, DATA_H, MEDAL_H = 304, 214, 166, 78, 262, 160
-DISPLAY, ROLE, WIDE_TEXT, SECTION = 76, 23, 22, 32
-CALENDAR_H = 328
-HEADING, BODY, SMALL, VALUE, CODE_SIZE = 22, 17, 15, 23, 18
-FLOAT, PULSE, CYCLE, DRAW, STAGGER, MICRO = 10, 7, 18, 0.65, 0.06, 0.24
+DISPLAY = "Georgia,'Times New Roman',serif"
+WIDE, CARD, RADIUS, PAD = 660, 400, 10, 23
+HERO_H, PROJECT_H, DATA_H, PASS_H = 195, 162, 225, 195
+CALENDAR_H, TECH_H, MEDAL_H = 155, 126, 90
+CARD_WIDTH = 378
+DESKTOP_LABEL = 16
+NAME_SIZE, ROLE, WIDE_TEXT, SECTION = 44, 22, 22, 29
+HEADING, BODY, SMALL, VALUE, CODE_SIZE = 21, 15, 14, 24, 16
+FLOAT, PULSE, CYCLE, DRAW, STAGGER, MICRO = 16, 9, 18, 0.65, 0.06, 0.24
 EASE = "0.25 0.1 0.25 1"

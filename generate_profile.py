@@ -1,15 +1,33 @@
 """Generate the profile images and README with Python 3.11+."""
 
 import argparse
+import re
 from pathlib import Path
 from xml.etree import ElementTree
 
 import artwork
 import config
 from github_data import CALENDAR, snapshot
-from profile_readme import readme
+from profile_readme import asset_url, readme
 
 ROOT = Path(__file__).resolve().parent
+
+
+def preview(files: dict[str, str]) -> str:
+    """Preview the exact profile markup from disk without contacting external services."""
+    content = files["README.md"]
+    for name, svg in files.items():
+        if name.endswith(".svg"):
+            content = content.replace(asset_url(name, svg), "../" + name)
+    # The external counter would increment on every local review.
+    content = re.sub(r"<picture>[^\n]*komarev\.com[^\n]*</picture>", "", content)
+    content = re.sub(
+        r"<picture>[^\n]*github-snake[^\n]*</picture>",
+        f'<a href="https://raw.githubusercontent.com/{config.USER}/{config.USER}/output/github-snake.svg">View contribution snake on GitHub</a>',
+        content,
+    )
+    template = (ROOT / "preview/template.html").read_text(encoding="utf-8")
+    return template.replace("<!-- PROFILE -->", content)
 
 
 def write(name: str, content: str) -> None:
@@ -38,6 +56,7 @@ def main() -> None:
             ElementTree.fromstring(svg)
             files[f"{stem}{suffix}.svg"] = svg
     files["README.md"] = readme(files)
+    files["preview/index.html"] = preview(files)
     for name, content in files.items():
         write(name, content)
 
