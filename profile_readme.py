@@ -1,4 +1,4 @@
-"""Generate GitHub-safe markup, social links and theme-matched service URLs."""
+"""Generate GitHub-compatible README markup, dark/light picture tags and snake colors."""
 
 from hashlib import sha256
 from html import escape
@@ -7,23 +7,27 @@ from xml.etree import ElementTree
 
 import config as c
 
+RAW = f"https://raw.githubusercontent.com/{c.USER}/{c.USER}/refs/heads/main/"
 
-VERSIONED = {
-    "banner",
-    "lanyard",
+VERSIONED_SVGS = {
+    "stack",
     "editor",
-    "badges",
     "stats",
     "langs",
-    "trophies",
     "contributions",
-    *(project.stem for project in c.PROJECTS),
+    "trophies",
+    "footer",
 }
-RAW = f"https://raw.githubusercontent.com/{c.USER}/{c.USER}/refs/heads/main/"
+
+VERSIONED_3D = {
+    "hero-3d",
+    "id-card-3d",
+    *(project.diorama for project in c.PROJECTS),
+}
 
 
 def picture(dark: str, light: str, alt: str, width: str = "100%") -> str:
-    """A light fallback and two explicit sources."""
+    """Emit explicit dark/light sources with light fallback."""
     return (
         f'<picture><source media="(prefers-color-scheme: dark)" srcset="{escape(dark)}">'
         f'<source media="(prefers-color-scheme: light)" srcset="{escape(light)}">'
@@ -31,17 +35,14 @@ def picture(dark: str, light: str, alt: str, width: str = "100%") -> str:
     )
 
 
-def asset_url(name: str, content: str) -> str:
-    """Use raw links because GitHub's /raw/main redirect drops query parameters."""
-    if name.removesuffix(".svg").removesuffix("-light") not in VERSIONED:
-        return name
-    version = sha256(content.encode()).hexdigest()[:12]
+def asset_url(name: str, content: bytes | str) -> str:
+    """Content-versioned raw GitHub URL so CDN refreshes reliably on asset updates."""
+    raw_bytes = content if isinstance(content, bytes) else content.encode()
+    version = sha256(raw_bytes).hexdigest()[:12]
     return f"{RAW}{name}?v={version}"
 
 
 def views_url(p: c.Palette) -> str:
-    """Use the existing view counter with the active theme."""
-    # The service prints white text, even on the dark theme.
     accent = c.LIGHT.accent[1:] if p == c.LIGHT else c.DARK.border[1:]
     return "https://komarev.com/ghpvc/?" + urlencode(
         dict(
@@ -50,18 +51,16 @@ def views_url(p: c.Palette) -> str:
     )
 
 
-def readme(files: dict[str, str]) -> str:
-    """Keep project names, links and essential identity accessible as real text."""
+def readme(files: dict[str, str], media_bytes: dict[str, bytes] | None = None) -> str:
+    """Compose the full redesigned profile README with verified links and accessible text."""
     name = " ".join(c.NAME)
     account = f"https://github.com/{c.USER}"
     snake = f"https://raw.githubusercontent.com/{c.USER}/{c.USER}/output/github-snake"
     views = views_url(c.DARK), views_url(c.LIGHT)
+    media = media_bytes or {}
 
-    def local(stem: str, alt: str, card: bool = False) -> str:
-        dark, light = stem + ".svg", stem + "-light.svg"
-        width = str(c.CARD_WIDTH) if card else "100%"
-        if stem in ("contributions", "badges"):
-            width = str(c.CARD_WIDTH * 2 + 6)
+    def svg_pic(stem: str, alt: str, width: str = "100%") -> str:
+        dark, light = f"{stem}.svg", f"{stem}-light.svg"
         return picture(
             asset_url(dark, files[dark]),
             asset_url(light, files[light]),
@@ -69,27 +68,27 @@ def readme(files: dict[str, str]) -> str:
             width,
         )
 
-    def description(stem: str) -> str:
-        # Screen readers may only see the outer img alt on GitHub.
-        svg = ElementTree.fromstring(files[stem + ".svg"])
-        return c.LABELS[stem] + " · " + svg.findtext("{http://www.w3.org/2000/svg}desc")
+    def project_pic(stem: str, alt: str, width: str = "100%") -> str:
+        dark, light = f"assets/projects/{stem}.png", f"assets/projects/{stem}-light.png"
+        d_url = asset_url(dark, media[dark]) if dark in media else f"{RAW}{dark}"
+        l_url = asset_url(light, media[light]) if light in media else f"{RAW}{light}"
+        return picture(d_url, l_url, alt, width)
 
-    def pair(*pictures: str) -> str:
-        return '<div align="center">\n' + "\n".join(pictures) + "\n</div>"
+    def description(stem: str) -> str:
+        svg = ElementTree.fromstring(files[f"{stem}.svg"])
+        desc = svg.findtext("{http://www.w3.org/2000/svg}desc") or ""
+        label = c.LABELS.get(stem) or c.LABELS.get("badges", stem)
+        return f"{label} · {desc}"
+
+    def center(*blocks: str) -> str:
+        return '<div align="center">\n' + "\n".join(blocks) + "\n</div>"
 
     def links(items: list[tuple[str, str]]) -> str:
         return " &nbsp; · &nbsp; ".join(
             f'<a href="{escape(href)}">{escape(label)}</a>' for label, href in items
         )
 
-    cards = []
-    for project in c.PROJECTS:
-        alt = " ".join((project.name, *project.summary, project.tech))
-        card = local(project.stem, alt, True)
-        if project.slug:
-            card = f'<a href="{account}/{project.slug}">{card}</a>'
-        cards.append(card)
-    contact = links(
+    nav = links(
         [
             ("Portfolio", c.PORTFOLIO),
             ("LinkedIn", c.LINKEDIN),
@@ -97,56 +96,100 @@ def readme(files: dict[str, str]) -> str:
             ("GitHub", account),
         ]
     )
-    details = (
-        f"<details>\n<summary>{c.LABELS['lanyard']}</summary>\n\n"
-        + pair(
-            local("lanyard", name + " · " + c.TITLES[0], True),
-            local("editor", description("editor"), True),
+
+    def gif_pic(stem: str, alt: str, width: str = "100%") -> str:
+        dark, light = f"assets/3d/{stem}.gif", f"assets/3d/{stem}-light.gif"
+        d_url = asset_url(dark, media[dark]) if dark in media else f"{RAW}{dark}"
+        l_url = asset_url(light, media[light]) if light in media else f"{RAW}{light}"
+        return picture(d_url, l_url, alt, width)
+
+    # Real browser-framed project screenshots (2-up wrapping cleanly to 1-up on phones)
+    project_cards = []
+    project_index = []
+    for project in c.PROJECTS:
+        alt = f"{project.name} — {' '.join(project.summary)} ({project.tech})"
+        img = project_pic(project.stem, alt, str(c.CARD_WIDTH))
+        if project.slug:
+            img = f'<a href="{account}/{project.slug}">{img}</a>'
+        elif project.demo:
+            img = f'<a href="{escape(project.demo)}">{img}</a>'
+        project_cards.append(img)
+
+        # Clean real-text accessible link row below dioramas
+        action_links = []
+        if project.slug:
+            action_links.append(f'<a href="{account}/{project.slug}">Repo ↗</a>')
+        if project.demo:
+            action_links.append(f'<a href="{escape(project.demo)}">Live ↗</a>')
+        suffix = (" — " + " · ".join(action_links)) if action_links else " — <em>Private / in progress</em>"
+        project_index.append(
+            f"<li><strong>{escape(project.name)}</strong> — {escape(' '.join(project.summary))} "
+            f"<code>{escape(project.tech)}</code>{suffix}</li>"
         )
-        + "\n</details>"
-    )
-    activity = (
-        f"<details>\n<summary>{escape(c.LABELS['trophies'])}</summary>\n\n"
-        + f"<p>{local('trophies', description('trophies'))}</p>\n"
-        + picture(snake + "-dark.svg", snake + ".svg", c.LABELS["snake"])
-        + "\n</details>"
-    )
-    return (
-        "\n\n".join(
-            [
-                "<!-- Generated by generate_profile.py. Edit config.py and profile_readme.py. -->",
-                "<p>" + local("banner", name + " · " + " · ".join(c.TITLES)) + "</p>",
-                f"<p>{escape(c.BIO)}</p>",
-                f"<p>{contact}</p>",
-                f"<h2>{c.LABELS['projects']}</h2>",
-                pair(*cards),
-                f"<h2>{c.LABELS['badges']}</h2>",
-                pair(local("badges", description("badges"))),
-                details,
-                f"<h2>{c.LABELS['overview']}</h2>",
-                pair(
-                    local("stats", description("stats"), True),
-                    local(
-                        "langs",
-                        description("langs") + " · " + c.LABELS["language_basis"],
-                        True,
-                    ),
-                ),
-                pair(local("contributions", description("contributions"))),
-                activity,
-                f"<h2>{c.LABELS['connect']}</h2>",
-                f"<p><strong>{escape(name)}</strong> · {c.TITLES[0]}<br>{c.STATUS}</p>",
-                f'<p><a href="mailto:{c.EMAIL}">{c.EMAIL}</a> &nbsp; · &nbsp; <a href="{c.LINKEDIN}">LinkedIn</a></p>',
-                picture(*views, c.LABELS["views"], "110"),
-            ]
-        )
-        + "\n"
-    )
+
+    sections = [
+        "<!-- Generated by generate_profile.py. Edit config.py, artwork.py and profile_readme.py. -->",
+        # 01. Cinematic 3D Hero Workspace
+        "<p>" + gif_pic("hero-3d", f"{name} · {' · '.join(c.TITLES)}", "100%") + "</p>",
+        # 02. Brief Professional Intro & Navigation
+        f"<p><strong>{escape(name)}</strong> — {escape(c.BIO)}</p>",
+        f"<p>{nav}</p>",
+        # 03. Developer Identity (3D Physical ID Card + Code Editor)
+        f"<h2>{c.LABELS['lanyard']}</h2>",
+        center(
+            gif_pic("id-card-3d", f"{name} · {c.TITLES[0]} · @{c.USER}", "340"),
+            svg_pic("editor", description("editor"), "378"),
+        ),
+        # 04. Technology Ecosystem (Layered Architecture Diagram)
+        f"<h2>{c.LABELS['badges']}</h2>",
+        center(svg_pic("stack", description("stack"), "762")),
+        # 05. Featured Projects (3D Dioramas + Verified Links Index)
+        f"<h2>{c.LABELS['projects']}</h2>",
+        center(*project_cards),
+        "<ul>\n" + "\n".join(project_index) + "\n</ul>",
+        # 06. GitHub Analytics (Radial Rings + Language Donut)
+        f"<h2>{c.LABELS['overview']}</h2>",
+        center(
+            svg_pic("stats", description("stats"), str(c.CARD_WIDTH)),
+            svg_pic(
+                "langs",
+                f"{description('langs')} · {c.LABELS['language_basis']}",
+                str(c.CARD_WIDTH),
+            ),
+        ),
+        # 07. Contribution City (True 365-day Isometric Skyline) + Snake
+        f"<h2>{c.LABELS['contributions']}</h2>",
+        center(svg_pic("contributions", description("contributions"), "762")),
+        (
+            "<details>\n<summary>Contribution snake &amp; static hero</summary>\n\n"
+            + picture(snake + "-dark.svg", snake + ".svg", c.LABELS["snake"])
+            + "\n<p>"
+            + picture(
+                f"{RAW}assets/3d/hero-3d-static.png",
+                f"{RAW}assets/3d/hero-3d-light-static.png",
+                f"{name} — static hero fallback for reduced motion",
+                "100%",
+            )
+            + "</p>\n</details>"
+        ),
+        # 08. Milestones
+        f"<h2>{c.LABELS['trophies']}</h2>",
+        center(svg_pic("trophies", description("trophies"), "762")),
+        # 09. Contact & Refined Animated Footer
+        f"<h2>{c.LABELS['connect']}</h2>",
+        f"<p><strong>{escape(name)}</strong> · {c.TITLES[0]} · {c.STATUS}<br>"
+        f'<a href="mailto:{c.EMAIL}">{c.EMAIL}</a> &nbsp; · &nbsp; '
+        f'<a href="{c.LINKEDIN}">LinkedIn</a> &nbsp; · &nbsp; '
+        f'<a href="{c.PORTFOLIO}">Portfolio</a></p>',
+        center(svg_pic("footer", description("footer"), "762")),
+        picture(*views, c.LABELS["views"], "110"),
+    ]
+    return "\n\n".join(sections) + "\n"
 
 
 def snake_settings() -> None:
-    """Write safe step outputs for the separate contribution snake workflow."""
+    """Emit safe palette outputs for Platane/snk workflow matching Obsidian/Alabaster Precision."""
     print(f"user={c.USER}")
     for theme, p in c.THEMES.items():
-        dots = ",".join([p.surface, p.border, p.muted, p.success, p.text])
+        dots = ",".join(p.city)
         print(f"{theme}=color_snake={p.accent}&color_dots={dots}")

@@ -1,4 +1,4 @@
-"""Generate the profile images and README with Python 3.11+."""
+"""Generate the redesigned GitHub profile SVGs, README and offline preview."""
 
 import argparse
 import re
@@ -13,17 +13,41 @@ from profile_readme import asset_url, readme
 ROOT = Path(__file__).resolve().parent
 
 
-def preview(files: dict[str, str]) -> str:
-    """Preview the exact profile markup from disk without contacting external services."""
+def load_media_bytes() -> dict[str, bytes]:
+    """Read committed 3D GIFs and framed real project screenshots for content hashing."""
+    media = {}
+    media_dir = ROOT / "assets" / "3d"
+    if media_dir.exists():
+        for path in sorted(media_dir.glob("*.gif")):
+            rel = path.relative_to(ROOT).as_posix()
+            media[rel] = path.read_bytes()
+    proj_dir = ROOT / "assets" / "projects"
+    if proj_dir.exists():
+        for path in sorted(proj_dir.glob("*.png")):
+            rel = path.relative_to(ROOT).as_posix()
+            media[rel] = path.read_bytes()
+    return media
+
+
+def preview(files: dict[str, str], media_bytes: dict[str, bytes]) -> str:
+    """Produce a 100% offline local preview mirroring exact README markup."""
     content = files["README.md"]
     for name, svg in files.items():
         if name.endswith(".svg"):
-            content = content.replace(asset_url(name, svg), "../" + name)
-    # The external counter would increment on every local review.
+            content = content.replace(asset_url(name, svg), f"../{name}")
+    for rel, raw in media_bytes.items():
+        content = content.replace(asset_url(rel, raw), f"../{rel}")
+    # Also map static PNG fallbacks to disk for offline preview
+    content = content.replace(
+        f"https://raw.githubusercontent.com/{config.USER}/{config.USER}/refs/heads/main/assets/3d/",
+        "../assets/3d/",
+    )
+    # Strip external view counter & replace external snake with clean note during local preview
     content = re.sub(r"<picture>[^\n]*komarev\.com[^\n]*</picture>", "", content)
     content = re.sub(
         r"<picture>[^\n]*github-snake[^\n]*</picture>",
-        f'<a href="https://raw.githubusercontent.com/{config.USER}/{config.USER}/output/github-snake.svg">View contribution snake on GitHub</a>',
+        f'<p><em>Contribution snake is published by GitHub Actions on the <code>output</code> branch: '
+        f'<a href="https://raw.githubusercontent.com/{config.USER}/{config.USER}/output/github-snake-dark.svg">view snake SVG</a>.</em></p>',
         content,
     )
     template = (ROOT / "preview/template.html").read_text(encoding="utf-8")
@@ -31,32 +55,34 @@ def preview(files: dict[str, str]) -> str:
 
 
 def write(name: str, content: str) -> None:
-    """Avoid touching files when the content has not changed."""
     path = ROOT / name
     if not path.exists() or path.read_bytes() != content.encode():
         path.write_text(content, encoding="utf-8", newline="\n")
-    print(f"{name:22} {path.stat().st_size / 1000:8.3f} KB")
+    print(f"{name:24} {path.stat().st_size / 1000:8.3f} KB")
 
 
 def main() -> None:
-    """Refresh public data when possible and validate all images before writing."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--offline", action="store_true", help="Only use the local snapshot"
+        "--offline", action="store_true", help="Only use committed local snapshots"
     )
     args = parser.parse_args()
     data, source = snapshot(args.offline)
     print(f"Public GitHub data: {source}")
     calendar, status = snapshot(args.offline, CALENDAR, calendar=True)
     print(f"Contribution calendar: {status}")
-    files = {}
+
+    files: dict[str, str] = {}
     for theme, palette in config.THEMES.items():
         suffix = "-light" if theme == "light" else ""
         for stem, svg in artwork.render(palette, data, calendar).items():
             ElementTree.fromstring(svg)
             files[f"{stem}{suffix}.svg"] = svg
-    files["README.md"] = readme(files)
-    files["preview/index.html"] = preview(files)
+
+    media_bytes = load_media_bytes()
+    files["README.md"] = readme(files, media_bytes)
+    files["preview/index.html"] = preview(files, media_bytes)
+
     for name, content in files.items():
         write(name, content)
 

@@ -2,57 +2,122 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Akshat Shettigar · Local profile preview</title>
+<title>Akshat Shettigar · Obsidian Precision Profile Preview</title>
 <style>
 *{box-sizing:border-box}
-:root{color-scheme:light;--bg:#fff;--fg:#1f2328;--line:#d1d9e0;--links:#0969da;--panel:#f6f8fa}
-:root.dark{color-scheme:dark;--bg:#0d1117;--fg:#f0f6fc;--line:#30363d;--links:#4493f8;--panel:#151b23}
-body{margin:0;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--fg)}
-nav{background:var(--panel);border-bottom:1px solid var(--line);padding:12px;display:flex;justify-content:center;align-items:center;gap:10px;font-size:14px}
-select,button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 8px;cursor:pointer}
-main{max-width:100%;width:846px;margin:24px auto 48px}
+:root{
+  color-scheme:light;
+  --bg:#ffffff;--fg:#0e1726;--muted:#42546a;--line:#cfd8e5;
+  --links:#1252a8;--panel:#f5f7fa;--code-bg:#eef2f7;
+}
+:root.dark{
+  color-scheme:dark;
+  --bg:#0d1117;--fg:#f0f4fa;--muted:#a4b3c6;--line:#263140;
+  --links:#69aeff;--panel:#11161f;--code-bg:#171f2c;
+}
+html,body{margin:0;overflow-x:hidden}
+body{
+  font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;
+  background:var(--bg);color:var(--fg);
+}
+nav{
+  position:sticky;top:0;z-index:10;
+  background:var(--panel);border-bottom:1px solid var(--line);
+  padding:10px 14px;display:flex;justify-content:center;align-items:center;
+  gap:10px;font-size:13px;flex-wrap:wrap;backdrop-filter:blur(10px);
+}
+nav strong{letter-spacing:-.01em;margin-right:4px}
+select,button{
+  font:inherit;color:inherit;background:var(--bg);
+  border:1px solid var(--line);border-radius:6px;padding:4px 9px;cursor:pointer;
+}
+main{max-width:100%;width:846px;margin:20px auto 52px;padding:0 16px}
 section{background:var(--bg);display:flow-root}
-a{color:var(--links);text-underline-offset:2px}
+a{color:var(--links);text-underline-offset:3px}
 a:has(picture){text-decoration:none}
-a:hover img{opacity:.9}
-h2{font-size:24px;font-weight:600;line-height:1.25;padding-bottom:.3em;border-bottom:1px solid var(--line);margin:24px 0 16px}
-p,details{margin:0 0 16px}
-summary{cursor:pointer}
-details[open] summary{margin-bottom:14px}
-img{max-width:100%;height:auto;background:var(--bg)}
-@media(max-width:875px){main{padding:0 12px}nav{flex-wrap:wrap}}
+a:hover img{opacity:.92}
+h2{
+  font-size:20px;font-weight:600;line-height:1.25;letter-spacing:-.02em;
+  padding-bottom:8px;border-bottom:1px solid var(--line);margin:28px 0 16px;
+}
+p,details{margin:0 0 14px}
+ul{margin:12px 0 18px;padding-left:20px}
+li{margin:0 0 8px;color:var(--muted)}
+li strong{color:var(--fg)}
+code{
+  font-family:"JetBrains Mono",Consolas,monospace;font-size:12px;
+  background:var(--code-bg);border:1px solid var(--line);
+  padding:1px 6px;border-radius:5px;color:var(--fg);
+}
+summary{cursor:pointer;font-weight:500;color:var(--links)}
+details[open] summary{margin-bottom:12px}
+img{max-width:100%;height:auto;border-radius:8px;background:var(--bg);vertical-align:middle}
+div[align="center"]{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:0 0 14px}
+div[align="center"]>picture,div[align="center"]>a{display:inline-flex;max-width:100%}
 .proof nav{display:none}
-.proof main{margin:0 auto;padding:0}
+.proof main{margin:0 auto;padding:0 8px}
+@media(max-width:520px){
+  main{padding:0 10px}
+  .proof main{padding:0 6px}
+  div[align="center"]{gap:8px}
+}
 </style>
 <nav aria-label="Preview controls">
-  <strong>Profile preview</strong>
+  <strong>Obsidian Precision Preview</strong>
   <select id="theme" aria-label="Color theme"><option value="dark">Dark</option><option value="light">Light</option></select>
-  <select id="width" aria-label="Content width"><option value="846">Desktop</option><option value="768">Tablet</option><option value="375">Phone</option></select>
+  <select id="width" aria-label="Content width">
+    <option value="846" selected>GitHub (846px)</option>
+    <option value="1440">Wide (1440px)</option>
+    <option value="1024">Laptop (1024px)</option>
+    <option value="768">Tablet (768px)</option>
+    <option value="430">Phone L (430px)</option>
+    <option value="375">Phone (375px)</option>
+    <option value="320">Phone S (320px)</option>
+  </select>
   <button id="expand">Expand details</button>
 </nav>
 <main><section>
 <!-- PROFILE -->
 </section></main>
 <script>
-const params=new URLSearchParams(location.search)
-const root=document.documentElement
-const theme=document.querySelector('#theme'), width=document.querySelector('#width')
-const extra=document.querySelector('#expand'), details=Array.from(document.querySelectorAll('details'))
-if(params.has('theme'))root.classList.add('proof')
-theme.value=params.get('theme')==='light'?'light':'dark'
-function display(){
-  root.classList.toggle('dark',theme.value==='dark')
-  for(const source of document.querySelectorAll('source')){
-    source.dataset.scheme ||= source.media
-    source.media=source.dataset.scheme.includes(theme.value)?'all':'not all'
+const params = new URLSearchParams(location.search);
+const root = document.documentElement;
+const theme = document.querySelector('#theme');
+const width = document.querySelector('#width');
+const extra = document.querySelector('#expand');
+const details = Array.from(document.querySelectorAll('details'));
+const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (params.has('theme')) root.classList.add('proof');
+theme.value = params.get('theme') === 'light' ? 'light' : 'dark';
+function display() {
+  root.classList.toggle('dark', theme.value === 'dark');
+  for (const source of document.querySelectorAll('source')) {
+    source.dataset.scheme ||= source.media;
+    source.media = source.dataset.scheme.includes(theme.value) ? 'all' : 'not all';
+    if (reduced && source.srcset.includes('.gif')) {
+      source.dataset.gif ||= source.srcset;
+      source.srcset = source.dataset.gif.replace(/\.gif$/, '-static.png');
+    }
+  }
+  for (const img of document.querySelectorAll('img')) {
+    if (reduced && img.src.includes('.gif')) {
+      img.src = img.src.replace(/\.gif$/, '-static.png');
+    }
   }
 }
-function resize(value){document.querySelector('main').style.width=value+'px'}
-theme.onchange=display
-width.onchange=()=>resize(width.value)
-extra.onclick=()=>{const open=!details.every(item=>item.open); for(const item of details)item.open=open}
-for(const item of details)item.ontoggle=()=>{extra.textContent=details.every(i=>i.open)?'Collapse details':'Expand details'}
-display()
-resize(Number(params.get('w'))||width.value)
+function resize(val) { document.querySelector('main').style.width = val + 'px'; }
+theme.onchange = display;
+width.onchange = () => resize(width.value);
+extra.onclick = () => {
+  const open = !details.every((item) => item.open);
+  for (const item of details) item.open = open;
+};
+for (const item of details) {
+  item.ontoggle = () => {
+    extra.textContent = details.every((i) => i.open) ? 'Collapse details' : 'Expand details';
+  };
+}
+display();
+resize(Number(params.get('w')) || Number(width.value));
 </script>
 </html>

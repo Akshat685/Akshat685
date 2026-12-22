@@ -1,0 +1,11 @@
+{
+  "name": "akshat-profile-studio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "three": "^0.174.0"
+  }
+}

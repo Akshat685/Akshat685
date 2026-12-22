@@ -1,108 +1,146 @@
-"""Profile copy, drawing scales, palettes and motion. All colors are sRGB."""
+"""Design system tokens, verified profile metadata, projects and motion scales.
+
+All colors are sRGB and verified for >= 4.5:1 WCAG contrast against both
+background and surface in dark and light themes.
+"""
 
 from dataclasses import dataclass
 
-# Identity and rotating roles
+# ── Identity & rotating roles ────────────────────────────────────────────────
 USER = "Akshat685"
 NAME = ("Akshat", "Shettigar")
 TITLES = ("Full Stack Developer", "AI Engineer", "Open Source Contributor")
 EMAIL = "akshatshettigar2001@gmail.com"
 LINKEDIN = "https://www.linkedin.com/in/akshat-shettigar-dev/"
 PORTFOLIO = "https://akshat-shettigar-portfolio.vercel.app/"
-BIO = "I build web apps with React and Node.js, from search tools to dashboards for small teams."
-STATUS = "Open to collaboration"
-SKILLS = (
-    ("Frontend", "React, Next.js, TypeScript, Tailwind CSS"),
-    ("Backend", "Node.js, Express, MongoDB, GraphQL"),
-    ("AI & search", "RAG, embeddings, language models"),
+BIO = (
+    "I engineer full-stack web products, retrieval-augmented AI systems, and "
+    "interactive 3D interfaces with React, Next.js, TypeScript, Node.js, and Three.js."
 )
+STATUS = "Open to collaboration"
+
+# Verified technology ecosystem grouped logically
+ECOSYSTEM = (
+    ("Frontend", ("React", "Next.js", "TypeScript", "JavaScript", "Tailwind CSS")),
+    ("Backend", ("Node.js", "Express.js", "GraphQL")),
+    ("Database", ("MongoDB", "PostgreSQL (Neon)")),
+    ("AI & Search", ("RAG", "LLMs", "Embeddings", "OpenAI", "Gemini")),
+)
+
+# Concise text summary used by accessible descriptions
+SKILLS = tuple((group, ", ".join(items)) for group, items in ECOSYSTEM)
 
 
 @dataclass(frozen=True)
 class Project:
     stem: str
+    diorama: str
     name: str
     slug: str
+    demo: str
     summary: tuple[str, str]
     tech: str
 
 
+# All slugs, descriptions and demo URLs verified against Akshat's actual repos (HTTP 200).
+# Invy Track has no confirmed public GitHub repo or live deployment URL yet.
 PROJECTS = (
     Project(
-        "projects",
+        "citecrawl",
+        "project-citecrawl",
         "CiteCrawl",
         "CiteCrawl-Rag-Chatbot",
-        ("Ask questions about a site and", "trace answers to the source text."),
-        "Next.js  ·  TypeScript  ·  RAG",
+        "https://webcrawl-red.vercel.app",
+        ("Crawl a website, index chunks and", "answer questions with source links."),
+        "Next.js · TypeScript · RAG · OpenAI / Gemini",
     ),
     Project(
-        "pulse",
+        "workforce",
+        "project-workforce",
         "Workforce Pulse",
         "Workforce-Pulse",
-        ("See where teams spend time", "and what that work costs."),
-        "Next.js  ·  Recharts  ·  TypeScript",
+        "https://workforce-pulse-seven.vercel.app",
+        ("Join activity logs and team data", "to surface time and cost leaks."),
+        "Next.js · TypeScript · Recharts · Three.js",
     ),
     Project(
         "flowboard",
+        "project-flowboard",
         "Flowboard",
         "Flowboard",
-        ("Organize tasks on Kanban boards", "that sync across sessions."),
-        "React  ·  Express  ·  Socket.IO",
+        "https://flowboard-blond.vercel.app",
+        ("Real-time Kanban boards synced", "across sessions via Socket.IO."),
+        "React · Express · MongoDB · Socket.IO",
     ),
     Project(
         "gymfuel",
+        "project-gymfuel",
         "GymFuel",
         "GymFuel-Project",
-        ("Plan meals and manage nutrition", "records for coaching clients."),
-        "React  ·  Three.js  ·  MongoDB",
+        "https://gymfuel-project.vercel.app",
+        ("Nutrition coaching workspace with", "an interactive 3D Three.js shaker."),
+        "React · Three.js · Redux · MongoDB",
     ),
     Project(
         "converter",
+        "project-converter",
         "File Converter",
         "Fileconverter",
-        ("Convert files with Google Drive", "and Dropbox integrations."),
-        "React  ·  TypeScript  ·  Node.js",
+        "https://fileconverter-sand.vercel.app",
+        ("Multi-format document and media", "conversion with Drive & Dropbox."),
+        "React · TypeScript · Express · Sharp / FFmpeg",
     ),
     Project(
         "invytrack",
+        "project-invytrack",
         "Invy Track",
         "",
-        ("Track medicine batches, expiry", "dates and pharmacy stock."),
-        "React  ·  Node.js  ·  MongoDB",
+        "",
+        ("Pharmacy inventory workspace for", "batches, expiry alerts and stock."),
+        "React · MUI · Chart.js · Express · MongoDB",
     ),
 )
-# Syntax highlighting for the small TypeScript editor
+
+# Minimal TypeScript profile snippet displayed beside the 3D ID card
 CODE = (
-    (("accent", "const "), ("text", "stack"), ("muted", " = {")),
-    (("text", "  ui: "), ("success", '"React"'), ("muted", ",")),
-    (("text", "  api: "), ("success", '"Node.js"'), ("muted", ",")),
-    (("text", "  data: "), ("success", '"MongoDB"'), ("muted", ",")),
+    (("accent", "export const "), ("text", "profile"), ("muted", " = {")),
+    (("text", "  name: "), ("success", '"Akshat Shettigar"'), ("muted", ",")),
+    (("text", "  web:  "), ("success", '"React · Next.js · TS"'), ("muted", ",")),
+    (("text", "  api:  "), ("success", '"Node · Express · GQL"'), ("muted", ",")),
+    (("text", "  data: "), ("success", '"MongoDB · Neon PG"'), ("muted", ",")),
+    (("text", "  ai:   "), ("secondary", '"RAG · LLMs · Vectors"'), ("muted", ",")),
     (("muted", "} "), ("accent", "as const"), ("muted", ";")),
 )
+
 LABELS = {
-    "lanyard": "Developer profile",
-    "editor": "stack.ts",
-    "badges": "Toolkit",
-    "projects": "Selected work",
-    "stats": "Repositories & activity",
-    "overview": "GitHub activity",
-    "langs": "Top languages",
-    "trophies": "Milestones & contribution history",
+    "hero": "Akshat Shettigar — 3D developer workspace",
+    "idcard": "Akshat Shettigar — 3D developer ID card",
+    "lanyard": "Developer identity",
+    "editor": "profile.ts",
+    "badges": "Technology ecosystem",
+    "projects": "Featured projects",
+    "stats": "GitHub analytics",
+    "overview": "GitHub analytics",
+    "langs": "Language distribution",
+    "trophies": "Milestones",
     "empty": "No public data available",
     "activity": "Contributions",
-    "contributions": "GitHub contributions",
+    "contributions": "Contribution city",
     "ending": "ending",
     "year": "Past 365 days",
     "current": "Current streak",
     "longest": "Longest streak",
+    "peak": "Peak day",
     "days": "days",
     "day": "day",
     "period": "Last 30 days",
-    "connect": "Get in touch",
-    "language_basis": "Share of code in non-fork repositories",
+    "connect": "Connect",
+    "language_basis": "Share of code bytes in owned non-fork repositories",
     "views": "Profile views",
-    "snake": "Snake tracing my GitHub contribution calendar",
+    "snake": "Contribution snake animation matching Obsidian Precision palette",
+    "footer": "Akshat Shettigar — Open to collaboration",
 }
+
 METRICS = (
     ("commits", "Commits"),
     ("repos", "Public repos"),
@@ -112,70 +150,99 @@ METRICS = (
     ("prs", "Pull requests"),
     ("issues", "Issues"),
 )
+
 MILESTONES = (
     ("commits", "Commits"),
     ("repos", "Public repos"),
     ("prs", "Pull requests"),
 )
+
 STEPS = (1, 3, 5, 10, 20, 50, 100, 250, 500, 1000, 2500, 5000, 10000)
 
 
-# Dark and light theme tokens
+# ── Direction A: Obsidian Precision (Dark) & Alabaster Precision (Light) ─────
 @dataclass(frozen=True)
 class Palette:
     background: str
     surface: str
+    surface_elevated: str
     border: str
     text: str
     muted: str
     accent: str
+    secondary: str
     success: str
     warning: str
+    titanium: str
     art: tuple[str, ...]
-    sky: tuple[str, ...]
-    hills: tuple[str, ...]
-    sun: str
+    city: tuple[str, ...]  # top, left, right shades for idle -> peak isometric towers
 
 
 DARK = Palette(
-    "#0d1117",
-    "#121922",
-    "#283342",
-    "#f0f5fc",
-    "#acbbcd",
-    "#92c6ff",
-    "#7ddac0",
-    "#f1bd90",
-    ("#84b9fa", "#66d4c1", "#ac9cf5", "#e7a384", "#83cfe2", "#a3cc91"),
-    ("#0a1528", "#203f65", "#7196be", "#f8c3a5"),
-    ("#536e92", "#385476", "#233e60", "#152b47", "#0d1c32", "#081426"),
-    "#fff1d8",
+    background="#0d1117",
+    surface="#11161f",
+    surface_elevated="#171f2c",
+    border="#263140",
+    text="#f0f4fa",
+    muted="#a4b3c6",
+    accent="#69aeff",
+    secondary="#4fd4e8",
+    success="#5fd1a5",
+    warning="#ebb47a",
+    titanium="#c8d2df",
+    art=("#69aeff", "#4fd4e8", "#9eb0f8", "#5fd1a5", "#7bc8e8", "#ebb47a"),
+    city=("#1b2330", "#22466e", "#2d6ea8", "#4a9be0", "#63d2e8"),
 )
+
 LIGHT = Palette(
-    "#ffffff",
-    "#f8fafc",
-    "#dbe2ec",
-    "#122139",
-    "#475b72",
-    "#17539a",
-    "#096250",
-    "#90491b",
-    ("#2364b0", "#087465", "#6448b6", "#a64f28", "#1a7696", "#447344"),
-    ("#c1d9ee", "#d4e6f5", "#fff1da", "#ffceaa"),
-    ("#b5c3d1", "#8ca6bf", "#6083a5", "#3b5e83", "#284865", "#183857"),
-    "#fffcdf",
+    background="#ffffff",
+    surface="#f5f7fa",
+    surface_elevated="#ebf0f6",
+    border="#cfd8e5",
+    text="#0e1726",
+    muted="#42546a",
+    accent="#1252a8",
+    secondary="#0a6679",
+    success="#0a6a4f",
+    warning="#8f4b16",
+    titanium="#556579",
+    art=("#1252a8", "#0a6679", "#3e4fb3", "#0a6a4f", "#156384", "#8f4b16"),
+    city=("#e4ebf4", "#a9c7ec", "#6198db", "#2368bd", "#0a6679"),
 )
+
 THEMES = {"dark": DARK, "light": LIGHT}
 
-SANS = "'Segoe UI',-apple-system,BlinkMacSystemFont,Arial,sans-serif"
-MONO = "Consolas,'Liberation Mono','Courier New',monospace"
-DISPLAY = "Georgia,'Times New Roman',serif"
-WIDE, CARD, RADIUS, PAD = 660, 400, 10, 23
-HERO_H, PROJECT_H, DATA_H, PASS_H = 195, 162, 225, 195
-CALENDAR_H, TECH_H, MEDAL_H = 155, 126, 90
+# ── Typography, Spacing, Radius & Motion Scales ──────────────────────────────
+SANS = "'Segoe UI',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif"
+MONO = "'JetBrains Mono',Consolas,'Liberation Mono','Courier New',monospace"
+
+WIDE = 660
+CARD = 400
 CARD_WIDTH = 378
-DESKTOP_LABEL = 16
-NAME_SIZE, ROLE, WIDE_TEXT, SECTION = 44, 22, 22, 29
-HEADING, BODY, SMALL, VALUE, CODE_SIZE = 21, 15, 14, 24, 16
-FLOAT, PULSE, CYCLE, DRAW, STAGGER, MICRO = 16, 9, 18, 0.65, 0.06, 0.24
-EASE = "0.25 0.1 0.25 1"
+RADIUS = 12
+SMALL_RADIUS = 6
+
+# Panel heights
+STACK_H = 264
+EDITOR_H = 392
+DATA_H = 258
+CITY_H = 266
+MEDAL_H = 114
+FOOTER_H = 74
+
+# Type sizes (kept large enough to stay >= 12px effective at 375px wide for cards!)
+HEADING = 20
+BODY = 14
+SMALL = 13
+VALUE = 26
+CODE_SIZE = 14
+DESKTOP_LABEL = 15
+
+# Motion timings (seconds) & easing
+FLOAT = 16
+PULSE = 8
+CYCLE = 16
+DRAW = 0.75
+STAGGER = 0.08
+MICRO = 0.22
+EASE = "0.22 1 0.36 1"

@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Akshat Studio 3D Renderer</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "/node_modules/three/build/three.module.js"
+  }
+}
+</script>
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; background: #0d1117; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="out"></canvas>
+<script type="module">
+import { createStudioRenderer, PALETTES, drawMonogram, smoothstep } from '/scenes/shared.js';
+import { buildHeroWorkspace } from '/scenes/heroWorkspace.js';
+import { buildIdCardScene } from '/scenes/idCard3D.js';
+import { buildProjectDiorama } from '/scenes/projectDioramas.js';
+
+const out = document.getElementById('out');
+const outCtx = out.getContext('2d');
+const glCanvas = document.createElement('canvas');
+
+let renderer = null;
+let current = null;
+let config = null;
+
+function drawHeroOverlay(ctx, w, h, t, theme) {
+  const isDark = theme === 'dark';
+  const p = PALETTES[theme];
+
+  // Calm obsidian/alabaster directional vignette so left typography always maintains >11:1 contrast!
+  const scrim = ctx.createLinearGradient(0, 0, w * 0.56, 0);
+  if (isDark) {
+    scrim.addColorStop(0, 'rgba(13, 17, 23, 0.96)');
+    scrim.addColorStop(0.55, 'rgba(13, 17, 23, 0.80)');
+    scrim.addColorStop(1, 'rgba(13, 17, 23, 0.0)');
+  } else {
+    scrim.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+    scrim.addColorStop(0.55, 'rgba(255, 255, 255, 0.78)');
+    scrim.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+  }
+  ctx.fillStyle = scrim;
+  ctx.fillRect(0, 0, w * 0.58, h);
+
+  // Subtle architectural border hairline framing the hero canvas
+  ctx.strokeStyle = isDark ? 'rgba(200,210,223,0.16)' : 'rgba(14,23,38,0.12)';
+  ctx.lineWidth = Math.max(1, w / 900);
+  ctx.strokeRect(0.5, 0.5, w - 1, h - 1);
+
+  const sx = w / 900;
+  ctx.save();
+  ctx.scale(sx, sx);
+
+  // Minimal geometric AS monogram + eyebrow
+  drawMonogram(ctx, 58, 60, 34, p.textHex, p.accentHex);
+  ctx.fillStyle = p.mutedHex;
+  ctx.font = '600 13px "Consolas", monospace';
+  ctx.fillText(isDark ? 'OBSIDIAN EDITION  ·  @AKSHAT685' : 'ALABASTER EDITION  ·  @AKSHAT685', 86, 65);
+
+  // Primary Name — crisp Apple-grade grotesque display
+  ctx.fillStyle = p.textHex;
+  ctx.font = '700 54px "Segoe UI", -apple-system, Arial, sans-serif';
+  ctx.fillText('Akshat', 42, 162);
+  ctx.fillText('Shettigar', 42, 222);
+
+  // Rotating roles across the exact 16-second loop with silky crossfade
+  const roles = ['Full Stack Developer', 'AI Engineer', 'Open Source Contributor'];
+  const slotLen = 16 / roles.length;
+  const idx = Math.floor(((t % 16) + 16) % 16 / slotLen) % roles.length;
+  const localT = ((t % 16) + 16) % 16 - idx * slotLen;
+  const fadeIn = smoothstep(0.0, 0.35, localT);
+  const fadeOut = 1 - smoothstep(slotLen - 0.35, slotLen, localT);
+  const alpha = Math.max(0.25, Math.min(fadeIn, fadeOut));
+
+  // Crisp accent bar
+  ctx.fillStyle = p.accentHex;
+  ctx.fillRect(42, 250, 36, 3);
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = p.accentHex;
+  ctx.font = '600 22px "Consolas", monospace';
+  ctx.fillText(roles[idx], 42, 290);
+  ctx.restore();
+
+  // Concise calm positioning line
+  ctx.fillStyle = p.mutedHex;
+  ctx.font = '400 15px "Segoe UI", Arial, sans-serif';
+  ctx.fillText('Engineering full-stack products, RAG', 42, 330);
+  ctx.fillText('pipelines and interactive 3D web tools.', 42, 353);
+
+  // Minimal 3-dot cycle indicator at bottom left
+  roles.forEach((_, i) => {
+    const active = i === idx;
+    ctx.fillStyle = active ? p.accentHex : (isDark ? 'rgba(164,179,198,0.3)' : 'rgba(66,84,106,0.28)');
+    ctx.beginPath();
+    ctx.roundRect(42 + i * 26, 382, active ? 18 : 6, 4, 2);
+    ctx.fill();
+  });
+
+  ctx.restore();
+}
+
+window.__prepare = async (spec) => {
+  if (current) { current.dispose(); current = null; }
+  config = spec;
+  const { kind, id, theme, width, height } = spec;
+  out.width = width; out.height = height;
+  if (!renderer) {
+    renderer = createStudioRenderer(glCanvas, width, height);
+  } else {
+    renderer.setSize(width, height, false);
+  }
+  const aspect = width / height;
+  if (kind === 'hero') {
+    current = await buildHeroWorkspace(renderer, theme, { aspect, offsetX: 1.55 });
+  } else if (kind === 'idcard') {
+    current = await buildIdCardScene(renderer, theme, { aspect });
+  } else if (kind === 'project') {
+    current = buildProjectDiorama(renderer, id, theme);
+  }
+  window.__setTime(spec.initialTime ?? 0);
+  return true;
+};
+
+const PROJECT_META = {
+  citecrawl: { name: 'CiteCrawl', tag: 'RAG · SEARCH', accentDark: '#69aeff', accentLight: '#1252a8' },
+  workforce: { name: 'Workforce Pulse', tag: 'ANALYTICS · 3D', accentDark: '#4fd4e8', accentLight: '#0a6679' },
+  flowboard: { name: 'Flowboard', tag: 'REALTIME · KANBAN', accentDark: '#9eb0f8', accentLight: '#3e4fb3' },
+  gymfuel: { name: 'GymFuel', tag: 'THREE.JS · MERN', accentDark: '#5fd1a5', accentLight: '#0a6a4f' },
+  converter: { name: 'File Converter', tag: 'DOCS · MEDIA', accentDark: '#7bc8e8', accentLight: '#156384' },
+  invytrack: { name: 'Invy Track', tag: 'INVENTORY · MERN', accentDark: '#ebb47a', accentLight: '#8f4b16' },
+};
+
+function drawProjectOverlay(ctx, w, h, id, theme) {
+  const meta = PROJECT_META[id];
+  if (!meta) return;
+  const isDark = theme === 'dark';
+  const accent = isDark ? meta.accentDark : meta.accentLight;
+  const fg = isDark ? '#f0f4fa' : '#0e1726';
+  const muted = isDark ? '#a4b3c6' : '#42546a';
+
+  // Bottom subtle editorial scrim so corner caption always maintains high contrast
+  const grad = ctx.createLinearGradient(0, h * 0.62, 0, h);
+  grad.addColorStop(0, isDark ? 'rgba(13,17,23,0)' : 'rgba(244,247,251,0)');
+  grad.addColorStop(1, isDark ? 'rgba(13,17,23,0.92)' : 'rgba(244,247,251,0.94)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, h * 0.62, w, h * 0.38);
+
+  // Subtle architectural border hairline
+  ctx.strokeStyle = isDark ? 'rgba(200,210,223,0.16)' : 'rgba(14,23,38,0.12)';
+  ctx.lineWidth = Math.max(1.5, w / 480);
+  ctx.strokeRect(0.75, 0.75, w - 1.5, h - 1.5);
+
+  const s = w / 720;
+  ctx.save();
+  ctx.scale(s, s);
+  ctx.fillStyle = accent;
+  ctx.fillRect(28, 304, 24, 3);
+  ctx.fillStyle = fg;
+  ctx.font = '700 30px "Segoe UI", Arial, sans-serif';
+  ctx.fillText(meta.name, 28, 344);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = accent;
+  ctx.font = '600 18px "Consolas", monospace';
+  ctx.fillText(meta.tag, 692, 340);
+  if (id !== 'invytrack') {
+    ctx.fillStyle = muted;
+    ctx.font = '500 18px "Consolas", monospace';
+    ctx.fillText('↗', 692, 38);
+  }
+  ctx.restore();
+}
+
+window.__setTime = (t) => {
+  current.update(t);
+  renderer.render(current.scene, current.camera);
+  outCtx.clearRect(0, 0, out.width, out.height);
+  outCtx.drawImage(glCanvas, 0, 0);
+  if (config.kind === 'hero' && config.overlay !== false) {
+    drawHeroOverlay(outCtx, out.width, out.height, t, config.theme);
+  } else if (config.kind === 'project' && config.overlay !== false) {
+    drawProjectOverlay(outCtx, out.width, out.height, config.id, config.theme);
+  }
+  return true;
+};
+</script>
+</body>
+</html>

@@ -135,6 +135,7 @@ class CalendarParser(HTMLParser):
             user=USER,
             end=end.isoformat(),
             daily=days[-30:],
+            days=days,
             total=sum(days),
             current=current,
             longest=longest,
@@ -159,7 +160,7 @@ def validate_calendar(data: Snapshot) -> Snapshot:
         or len(data["daily"]) != 30
     ):
         raise ValueError("Invalid calendar")
-    return dict(
+    validated = dict(
         user=USER,
         end=date.fromisoformat(data["end"]).isoformat(),
         daily=[count(n) for n in data["daily"]],
@@ -167,6 +168,10 @@ def validate_calendar(data: Snapshot) -> Snapshot:
         current=count(data["current"]),
         longest=count(data["longest"]),
     )
+    # Preserve optional full 365-day history when present for the isometric contribution city.
+    if isinstance(data.get("days"), list) and len(data["days"]) == 365:
+        validated["days"] = [count(n) for n in data["days"]]
+    return validated
 
 
 def snapshot(

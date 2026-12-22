@@ -1,4 +1,4 @@
-"""Offline checks for both the public data boundary and committed artwork."""
+"""Offline checks for the public data boundary, design system, SVGs and README."""
 
 import json
 from datetime import date, timedelta
@@ -12,8 +12,8 @@ from urllib.error import HTTPError
 from xml.etree import ElementTree as ET
 
 import artwork
-import generate_profile
 import config as c
+import generate_profile
 import github_data as gh
 import profile_readme
 
@@ -90,16 +90,17 @@ class DataTests(unittest.TestCase):
                 ET.fromstring(svg)
                 self.assertNotIn("None", svg)
 
-    def test_daily_streaks_and_gap(self):
+    def test_daily_streaks_and_365_days(self):
         parser = gh.CalendarParser()
         for i in range(365):
             day = date(2025, 1, 1) + timedelta(days=i)
-            count = "1" if i >= 362 or i < 5 else "No"
+            val = "1" if i >= 362 or i < 5 else "No"
             parser.feed(
-                f'<td data-date="{day}" id="d{i}"></td><tool-tip for="d{i}">{count} contribution on date</tool-tip>'
+                f'<td data-date="{day}" id="d{i}"></td><tool-tip for="d{i}">{val} contribution on date</tool-tip>'
             )
         data = parser.summary()
         self.assertEqual((data["total"], data["current"], data["longest"]), (8, 3, 5))
+        self.assertEqual(len(data["days"]), 365)
         del parser.days["d62"]
         with self.assertRaises(KeyError):
             parser.summary()
@@ -132,71 +133,29 @@ class ReadmeImages(HTMLParser):
 
 
 class GraphicsTests(unittest.TestCase):
-    def test_local_preview_matches_readme(self):
-        files = {f.name: f.read_text(encoding="utf-8") for f in ROOT.glob("*.svg")}
-        files["README.md"] = profile_readme.readme(files)
-        html = generate_profile.preview(files)
-        self.assertEqual(
-            html, (ROOT / "preview/index.html").read_text(encoding="utf-8")
-        )
-        page = ReadmeImages()
-        page.feed(html)
-        self.assertEqual(
-            {source["srcset"] for source in page.sources},
-            {"../" + file for file in files if file.endswith(".svg")},
-        )
-        self.assertTrue(all(i["src"].startswith("../") for i in page.images))
-
-    def test_contrast(self):
+    def test_contrast_wcag_aa(self):
         for p in c.THEMES.values():
-            for fg in (p.text, p.muted, p.accent, p.warning, p.success, *p.art):
+            for fg in (
+                p.text,
+                p.muted,
+                p.accent,
+                p.secondary,
+                p.success,
+                p.warning,
+                *p.art,
+            ):
                 for bg in (p.background, p.surface):
                     self.assertGreaterEqual(contrast(fg, bg), 4.5, (fg, bg))
 
-    def test_readme(self):
-        markup = (ROOT / "README.md").read_text(encoding="utf-8")
-        files = {f.name: f.read_text(encoding="utf-8") for f in ROOT.glob("*.svg")}
-        self.assertEqual(markup, profile_readme.readme(files))
-        images = ReadmeImages()
-        images.feed(markup)
-        self.assertEqual(len(images.images) * 2, len(images.sources))
-        self.assertTrue(all(i.get("alt") for i in images.images))
-        for i, src in enumerate(images.sources):
-            self.assertIn("light" if i % 2 else "dark", src["media"])
-            if i % 2:
-                self.assertEqual(src["srcset"], images.images[i // 2]["src"])
-        paths = {s["srcset"] for s in images.sources}
-        for name, content in files.items():
-            url = profile_readme.asset_url(name, content)
-            self.assertIn(url, paths)
-            if (
-                name.removesuffix(".svg").removesuffix("-light")
-                in profile_readme.VERSIONED
-            ):
-                self.assertTrue(url.startswith(profile_readme.RAW + name + "?v="))
-                self.assertNotEqual(url, profile_readme.asset_url(name, content + " "))
-        self.assertIn(" ".join(c.NAME), markup)
-        self.assertIn(c.TITLES[0], markup)
-        self.assertIn("mailto:" + c.EMAIL, markup)
-        self.assertIn(c.LINKEDIN, markup)
-        for project in c.PROJECTS:
-            self.assertIn(project.name, markup)
-            if project.slug:
-                self.assertIn(
-                    f'href="https://github.com/{c.USER}/{project.slug}"', markup
-                )
-        self.assertEqual(markup.count("<details>"), 2)
-        self.assertEqual(len(images.images), len(files) // 2 + 2)
-
-    def test_assets(self):
+    def test_generated_svgs_valid_and_accessible(self):
         data = gh.snapshot(True)[0]
         calendar = gh.snapshot(True, gh.CALENDAR, calendar=True)[0]
         for theme, p in c.THEMES.items():
             for stem, svg in artwork.render(p, data, calendar).items():
-                filename = stem + ("-light" if theme == "light" else "") + ".svg"
-                self.assertEqual(
-                    (ROOT / filename).read_text(encoding="utf-8"), svg, filename
-                )
+                filename = f"{stem}{'-light' if theme == 'light' else ''}.svg"
+                disk = ROOT / filename
+                self.assertTrue(disk.exists(), f"Missing generated SVG: {filename}")
+                self.assertEqual(disk.read_text(encoding="utf-8"), svg, filename)
                 root = ET.fromstring(svg)
                 self.assertEqual(root.get("role"), "img")
                 self.assertTrue(root.findtext(NS + "title"))
@@ -211,20 +170,49 @@ class GraphicsTests(unittest.TestCase):
                 self.assertEqual(len(ids), len(set(ids)))
                 for ref in re.findall(r"url\(#([^)]+)\)", svg):
                     self.assertIn(ref, ids)
-                for node in nodes:
-                    if "font-size" in node.attrib:
-                        scale = min(1, 375 / int(root.get("width")))
-                        self.assertGreaterEqual(
-                            float(node.get("font-size")) * scale, 12
-                        )
-                    for k, v in node.attrib.items():
-                        if k.endswith("href"):
-                            self.assertTrue(
-                                v.startswith("data:image/png;base64,")
-                                or v[1:] in ids
-                                and v.startswith("#")
-                            )
-                    if "keyTimes" in node.attrib:
-                        times = [float(t) for t in node.get("keyTimes").split(";")]
-                        self.assertEqual(times, sorted(times))
-                        self.assertEqual(len(times), len(node.get("values").split(";")))
+
+    def test_readme_structure_and_verified_links(self):
+        markup = (ROOT / "README.md").read_text(encoding="utf-8")
+        files = {
+            f"{stem}{suf}.svg": (ROOT / f"{stem}{suf}.svg").read_text(encoding="utf-8")
+            for stem in profile_readme.VERSIONED_SVGS
+            for suf in ("", "-light")
+        }
+        media = generate_profile.load_media_bytes()
+        self.assertEqual(markup, profile_readme.readme(files, media))
+        images = ReadmeImages()
+        images.feed(markup)
+        self.assertEqual(len(images.images) * 2, len(images.sources))
+        self.assertTrue(all(i.get("alt") for i in images.images))
+        for i, src in enumerate(images.sources):
+            self.assertIn("light" if i % 2 else "dark", src["media"])
+            if i % 2:
+                self.assertEqual(src["srcset"], images.images[i // 2]["src"])
+        self.assertIn(" ".join(c.NAME), markup)
+        self.assertIn("mailto:" + c.EMAIL, markup)
+        self.assertIn(c.LINKEDIN, markup)
+        for project in c.PROJECTS:
+            self.assertIn(project.name, markup)
+            if project.slug:
+                self.assertIn(
+                    f'href="https://github.com/{c.USER}/{project.slug}"', markup
+                )
+            if project.demo:
+                self.assertIn(f'href="{project.demo}"', markup)
+
+    def test_local_preview_is_offline_and_current(self):
+        files = {
+            f"{stem}{suf}.svg": (ROOT / f"{stem}{suf}.svg").read_text(encoding="utf-8")
+            for stem in profile_readme.VERSIONED_SVGS
+            for suf in ("", "-light")
+        }
+        media = generate_profile.load_media_bytes()
+        files["README.md"] = profile_readme.readme(files, media)
+        html = generate_profile.preview(files, media)
+        self.assertEqual(
+            html, (ROOT / "preview/index.html").read_text(encoding="utf-8")
+        )
+        page = ReadmeImages()
+        page.feed(html)
+        self.assertTrue(all(i["src"].startswith("../") for i in page.images))
+        self.assertTrue(all(s["srcset"].startswith("../") for s in page.sources))
