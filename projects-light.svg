@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="78" viewBox="0 0 660 78" role="img" aria-labelledby="title desc">
+<title id="title">Selected projects</title><desc id="desc">Workforce Pulse, CiteCrawl · Chat with Website, File Converter, Flowboard, GymFuel, InvyTrack</desc>
+<style>text{font-family:Arial,Helvetica,'Segoe UI',sans-serif}.mono{font-family:Consolas,'Liberation Mono','Courier New',monospace}.background{fill:#fffaf0}.surface{fill:#f6f1e6}.border{fill:#cdc8bb}.text{fill:#15232a}.muted{fill:#485959}.accent{fill:#ad3512}.success{fill:#006656}.warning{fill:#895200}.ink{fill:#171d21}.paper{fill:#fff6de}.copper{fill:#ff773e}.rust{fill:#ac381d}.sea{fill:#53c6b1}
+.still{display:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}.motion{display:none}.still{display:inline}}</style>
+<rect x="1" y="1" width="658" height="76" rx="14" fill="#fffaf0" stroke="#cdc8bb"/>
+<path d="M23 24h18l6 7h22v27H23Z" fill="#ad3512"/>
+    <path d="M24 57l6 -20h45l-6 20Z" stroke="#fffaf0" stroke-width="2" fill="#006656"/><text x="94" y="50" font-size="32" class="text" font-weight="700" letter-spacing="-1">Selected projects</text><path d="M444 52l12 -26" stroke="#ad3512" stroke-width="4"/><path d="M456 52l12 -26" stroke="#ad3512" stroke-width="4"/><path d="M468 52l12 -26" stroke="#ad3512" stroke-width="4"/><path d="M480 52l12 -26" stroke="#ad3512" stroke-width="4"/><path d="M492 52l12 -26" stroke="#ad3512" stroke-width="4"/><path d="M504 52l12 -26" stroke="#ad3512" stroke-width="4"/><path d="M516 52l12 -26" stroke="#ad3512" stroke-width="4"/><path d="M528 52l12 -26" stroke="#ad3512" stroke-width="4"/><path d="M540 52l12 -26" stroke="#ad3512" stroke-width="4"/><text x="632" y="50" font-size="32" class="accent mono" font-weight="700" text-anchor="end">06</text>
+</svg>

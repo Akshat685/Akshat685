@@ -2,6 +2,10 @@
 
 import json
 import os
+import re
+from datetime import date, timedelta
+from html.parser import HTMLParser
+from http.client import HTTPException
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
@@ -10,6 +14,7 @@ from urllib.request import Request, urlopen
 from config import METRICS, USER
 
 CACHE = Path(__file__).with_name("public-stats.json")
+CALENDAR = Path(__file__).with_name("public-calendar.json")
 Snapshot = dict[str, Any]
 
 
@@ -36,7 +41,9 @@ def validate(data: Snapshot) -> Snapshot:
     if data["user"] != USER or not isinstance(data["languages"], dict):
         raise ValueError("Wrong profile")
     result = {key: count(data[key]) for key, _ in METRICS}
-    languages = {name: count(n) for name, n in data["languages"].items() if name and count(n)}
+    languages = {
+        name: count(n) for name, n in data["languages"].items() if name and count(n)
+    }
     return dict(result, user=USER, languages=languages)
 
 
@@ -72,19 +79,105 @@ def fetch() -> Snapshot:
             raise ValueError("Incomplete search")
         return count(result["total_count"])
 
-    return validate(dict(user=USER, followers=profile["followers"], repos=len(repos),
-                         originals=len(originals), languages=languages,
-                         stars=sum(count(r["stargazers_count"]) for r in repos),
-                         commits=search("commits"), prs=search("issues", "+type:pr"),
-                         issues=search("issues", "+type:issue")))
+    return validate(
+        dict(
+            user=USER,
+            followers=profile["followers"],
+            repos=len(repos),
+            originals=len(originals),
+            languages=languages,
+            stars=sum(count(r["stargazers_count"]) for r in repos),
+            commits=search("commits"),
+            prs=search("issues", "+type:pr"),
+            issues=search("issues", "+type:issue"),
+        )
+    )
 
 
-def snapshot(offline: bool = False, cache: Path = CACHE) -> tuple[Snapshot, str]:
+class CalendarParser(HTMLParser):
+    """Join public calendar dates to GitHub's accessible contribution labels by ID."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.days: dict[str, str] = {}
+        self.counts: dict[str, int] = {}
+        self.target = ""
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        fields = dict(attrs)
+        if tag == "td" and fields.get("data-date"):
+            self.days[fields["id"]] = fields["data-date"]
+        if tag == "tool-tip":
+            self.target = fields.get("for") or ""
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "tool-tip":
+            self.target = ""
+
+    def handle_data(self, data: str) -> None:
+        match = re.match(r"(No|[\d,]+) contributions? on ", data.strip())
+        if self.target and match:
+            n = match.group(1)
+            self.counts[self.target] = 0 if n == "No" else int(n.replace(",", ""))
+
+    def summary(self) -> Snapshot:
+        """Use a fixed 365-day window ending at the newest public cell."""
+        entries = {
+            date.fromisoformat(day): self.counts[key] for key, day in self.days.items()
+        }
+        end = max(entries)
+        days = [entries[end - timedelta(days=i)] for i in reversed(range(365))]
+        current = longest = 0
+        for n in days:
+            current = current + 1 if n else 0
+            longest = max(longest, current)
+        return dict(
+            user=USER,
+            end=end.isoformat(),
+            daily=days[-30:],
+            total=sum(days),
+            current=current,
+            longest=longest,
+        )
+
+
+def fetch_calendar() -> Snapshot:
+    """Read the public page anonymously, even when Actions provides an API token."""
+    url = f"https://github.com/users/{quote(USER, safe='')}/contributions"
+    parser = CalendarParser()
+    req = Request(url, headers={"User-Agent": "profile-svg", "Accept-Language": "en"})
+    with urlopen(req, timeout=12) as response:
+        parser.feed(response.read().decode())
+    parser.close()
+    return parser.summary()
+
+
+def validate_calendar(data: Snapshot) -> Snapshot:
+    if (
+        data["user"] != USER
+        or not isinstance(data["daily"], list)
+        or len(data["daily"]) != 30
+    ):
+        raise ValueError("Invalid calendar")
+    return dict(
+        user=USER,
+        end=date.fromisoformat(data["end"]).isoformat(),
+        daily=[count(n) for n in data["daily"]],
+        total=count(data["total"]),
+        current=count(data["current"]),
+        longest=count(data["longest"]),
+    )
+
+
+def snapshot(
+    offline: bool = False, cache: Path = CACHE, *, calendar: bool = False
+) -> tuple[Snapshot, str]:
     """Keep the last complete result on timeout, invalid credentials, bad data or rate limits."""
-    errors = (OSError, ValueError, TypeError, KeyError, UnicodeError)
+    errors = (OSError, HTTPException, ValueError, TypeError, KeyError)
+    check = validate_calendar if calendar else validate
     if not offline:
         try:
-            data = fetch()
+            data = check(fetch_calendar() if calendar else fetch())
         except errors:
             pass  # Never log exception text, headers, URLs or response bodies.
         else:
@@ -95,6 +188,6 @@ def snapshot(offline: bool = False, cache: Path = CACHE) -> tuple[Snapshot, str]
                 temporary.replace(cache)
             return data, "live"
     try:
-        return validate(json.loads(cache.read_bytes())), "cached"
+        return check(json.loads(cache.read_bytes())), "cached"
     except errors:
         return {}, "unavailable"

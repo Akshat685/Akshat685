@@ -10,7 +10,8 @@ main {margin:auto;max-width:100%}
 section {background:#fff;color:#1f2328}
 .dark {background:#0d1117;color:#f0f6fc}
 img {max-width:100%;height:auto;display:block}
-.row {display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}
+.row {display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+section {display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .row picture {max-width:100%}
 h2 {font-size:20px;margin:22px 0 8px}
 </style>
@@ -36,7 +37,7 @@ for (const width of q.has('w') ? [+q.get('w')] : [830,768,375]) {
       pair(picture('stats',495),picture('langs',335))+picture('trophies') :
       pair(picture('lanyard',400),picture('editor',400))+
       picture('badges')+picture('projects')+
-      pair(picture('stats',400),picture('langs',400))+picture('trophies'))
+      pair(picture('stats',400),picture('langs',400))+picture('trophies')+picture('contributions'))
   }
 }
 </script>
