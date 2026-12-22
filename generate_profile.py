@@ -30,7 +30,7 @@ def load_media_bytes() -> dict[str, bytes]:
 
 
 def _build_city_hit_overlay(svg_text: str) -> str:
-    """Extract tower hit polygons from contributions.svg so preview/index.html shows instant date tooltips."""
+    """Emit compact single-rect hit targets so preview/index.html stays fast with full hover tooltips."""
     towers = re.findall(
         r'<g class="tower" data-date="([^"]+)" data-count="(\d+)"><title>([^<]+)</title>(.*?)</g>',
         svg_text,
@@ -40,15 +40,17 @@ def _build_city_hit_overlay(svg_text: str) -> str:
         return ""
     hits = []
     for dt, cnt, title, inner in towers:
-        polys = re.findall(r'points="([^"]+)"', inner)
-        if not polys:
+        coords = [(float(x), float(y)) for x, y in re.findall(r"(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)", inner)]
+        if not coords:
             continue
-        # Combine bounding polygons inside a single hover group
-        paths = "".join(
-            f'<polygon points="{pts}" fill="transparent"/>' for pts in polys
-        )
+        xs = [c[0] for c in coords]
+        ys = [c[1] for c in coords]
+        x0, y0 = min(xs), min(ys)
+        w = max(4.0, max(xs) - x0)
+        h = max(4.0, max(ys) - y0)
         hits.append(
-            f'<g class="city-hit" data-date="{dt}" data-count="{cnt}" data-label="{title}">{paths}</g>'
+            f'<rect class="city-hit" x="{x0:.1f}" y="{y0:.1f}" width="{w:.1f}" height="{h:.1f}" '
+            f'fill="transparent" data-label="{title}"/>'
         )
     return (
         '<svg class="city-overlay" viewBox="0 0 660 266" aria-hidden="true">'
@@ -86,6 +88,32 @@ def preview(files: dict[str, str], media_bytes: dict[str, bytes]) -> str:
             lambda m: f'<span class="city-interactive">{m.group(1)}{overlay}<span class="city-tooltip" hidden></span></span>',
             content,
             count=1,
+        )
+    # Replace width="..." with explicit intrinsic width & height in preview HTML so CLS -> 0!
+    dims = {
+        "hero-3d-light.gif": (720, 336),
+        "hero-3d-light-static.png": (840, 392),
+        "id-card-3d-light.gif": (300, 313),
+        "editor-light.svg": (400, 392),
+        "stack-light.svg": (660, 304),
+        "stats-light.svg": (400, 258),
+        "langs-light.svg": (400, 258),
+        "contributions-light.svg": (660, 266),
+        "trophies-light.svg": (660, 114),
+        "footer-light.svg": (660, 74),
+        **{f"{p.stem}-light.png": (820, 616) for p in config.PROJECTS},
+    }
+    for fname, (iw, ih) in dims.items():
+        def _add_dims(m: re.Match[str], w: int = iw, h: int = ih) -> str:
+            tag = m.group(0)
+            if "height=" in tag:
+                return tag
+            tag = re.sub(r'\bwidth="[^"]*"', f'width="{w}" height="{h}" decoding="async"', tag, count=1)
+            return tag
+        content = re.sub(
+            rf'<img\b[^>]*src="\.\./(?:assets/3d/|assets/projects/)?{re.escape(fname)}"[^>]*>',
+            _add_dims,
+            content,
         )
     template = (ROOT / "preview/template.html").read_text(encoding="utf-8")
     return template.replace("<!-- PROFILE -->", content)

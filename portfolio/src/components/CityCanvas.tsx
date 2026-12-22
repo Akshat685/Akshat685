@@ -31,17 +31,30 @@ function formatIsoDay(endIso: string | undefined, daysBack: number): string {
 export function CityCanvas({ days, endDate, theme, reducedMotion }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
+  const [inView, setInView] = useState(false);
+
+  // Lazy-mount WebGL context only when user scrolls near the Analytics section!
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    const io = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting) setInView(true); },
+      { rootMargin: '250px' }
+    );
+    io.observe(wrap);
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => {
     const wrap = wrapRef.current;
-    if (!wrap || !days.length) return;
+    if (!wrap || !days.length || !inView) return;
     const canvas = document.createElement('canvas');
     wrap.appendChild(canvas);
 
     const w = wrap.clientWidth || 640;
     const h = wrap.clientHeight || 340;
     const renderer = createStudioRenderer(canvas, w, h);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
 
     const isDark = theme === 'dark';
     const scene = new THREE.Scene();
@@ -189,7 +202,7 @@ export function CityCanvas({ days, endDate, theme, reducedMotion }: Props) {
       renderer.dispose();
       canvas.remove();
     };
-  }, [days, endDate, theme, reducedMotion]);
+  }, [days, endDate, theme, reducedMotion, inView]);
 
   return (
     <div

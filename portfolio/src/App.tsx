@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight, ExternalLink, Github, Mail, Moon, Sun } from 'lucide-react';
 import {
   type CalendarSnapshot,
@@ -12,7 +12,9 @@ import {
 import { HeroCanvas } from './components/HeroCanvas';
 import { IdCardCanvas } from './components/IdCardCanvas';
 import { CityCanvas } from './components/CityCanvas';
-import { ProjectModal } from './components/ProjectModal';
+const ProjectModal = lazy(() =>
+  import('./components/ProjectModal').then((m) => ({ default: m.ProjectModal }))
+);
 
 export function App() {
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
@@ -104,7 +106,6 @@ export function App() {
           <button
             className="theme-btn"
             onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-            aria-label="Toggle color theme"
           >
             {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
             <span>{theme === 'dark' ? 'Alabaster' : 'Obsidian'}</span>
@@ -268,7 +269,14 @@ export function App() {
                   onKeyDown={(e) => e.key === 'Enter' && setSelected(project)}
                 >
                   <div className="project-media">
-                    <img src={src} alt={`${project.name} live application screenshot`} />
+                    <img
+                      src={src}
+                      width={1000}
+                      height={563}
+                      decoding="async"
+                      loading="lazy"
+                      alt={`${project.name} live application screenshot`}
+                    />
                   </div>
                   <div className="project-body">
                     <div className="project-top">
@@ -385,12 +393,14 @@ export function App() {
         <span>Obsidian Precision · Offline-ready interactive build</span>
       </footer>
 
-      <ProjectModal
-        project={selected}
-        theme={theme}
-        reducedMotion={reducedMotion}
-        onClose={() => setSelected(null)}
-      />
+      <Suspense fallback={null}>
+        <ProjectModal
+          project={selected}
+          theme={theme}
+          reducedMotion={reducedMotion}
+          onClose={() => setSelected(null)}
+        />
+      </Suspense>
     </>
   );
 }

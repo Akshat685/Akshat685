@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createStudioRenderer } from '@studio/scenes/shared.js';
 import { buildIdCardScene } from '@studio/scenes/idCard3D.js';
 
@@ -10,10 +10,25 @@ interface Props {
 export function IdCardCanvas({ theme, reducedMotion }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const tilt = useRef({ x: 0, y: 0, tx: 0, ty: 0 });
+  const [inView, setInView] = useState(false);
 
+  // Lazy-mount WebGL context only when user scrolls near the Identity section!
   useEffect(() => {
     const wrap = wrapRef.current;
     if (!wrap) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) setInView(true);
+      },
+      { rootMargin: '250px' }
+    );
+    io.observe(wrap);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap || !inView) return;
     const canvas = document.createElement('canvas');
     wrap.appendChild(canvas);
 
@@ -21,7 +36,7 @@ export function IdCardCanvas({ theme, reducedMotion }: Props) {
     let raf = 0;
     let cleanup: (() => void) | null = null;
     const renderer = createStudioRenderer(canvas, wrap.clientWidth || 440, wrap.clientHeight || 460);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
 
     const onMove = (e: PointerEvent) => {
       const r = wrap.getBoundingClientRect();
@@ -45,15 +60,17 @@ export function IdCardCanvas({ theme, reducedMotion }: Props) {
       const start = performance.now();
       const tick = (now: number) => {
         if (disposed) return;
-        const w = wrap.clientWidth || 440;
-        const h = wrap.clientHeight || 460;
-        card.camera.aspect = w / h;
-        card.camera.updateProjectionMatrix();
-        tilt.current.x += (tilt.current.tx - tilt.current.x) * 0.08;
-        tilt.current.y += (tilt.current.ty - tilt.current.y) * 0.08;
-        const t = reducedMotion ? 0.9 : (now - start) / 1000;
-        card.update(t, reducedMotion ? { x: 0, y: 0 } : { x: tilt.current.x, y: tilt.current.y });
-        renderer.render(card.scene, card.camera);
+        if (!document.hidden) {
+          const w = wrap.clientWidth || 440;
+          const h = wrap.clientHeight || 460;
+          card.camera.aspect = w / h;
+          card.camera.updateProjectionMatrix();
+          tilt.current.x += (tilt.current.tx - tilt.current.x) * 0.08;
+          tilt.current.y += (tilt.current.ty - tilt.current.y) * 0.08;
+          const t = reducedMotion ? 0.9 : (now - start) / 1000;
+          card.update(t, reducedMotion ? { x: 0, y: 0 } : { x: tilt.current.x, y: tilt.current.y });
+          renderer.render(card.scene, card.camera);
+        }
         if (!reducedMotion) raf = requestAnimationFrame(tick);
       };
       tick(performance.now());
@@ -69,7 +86,14 @@ export function IdCardCanvas({ theme, reducedMotion }: Props) {
       renderer.dispose();
       canvas.remove();
     };
-  }, [theme, reducedMotion]);
+  }, [theme, reducedMotion, inView]);
 
-  return <div ref={wrapRef} className="id-stage" aria-label="Interactive 3D developer ID card — move pointer to tilt" />;
+  return (
+    <div
+      ref={wrapRef}
+      className="id-stage"
+      role="img"
+      aria-label="Interactive 3D developer ID card — move pointer to tilt"
+    />
+  );
 }

@@ -301,7 +301,8 @@ export async function buildHeroWorkspace(renderer, theme = 'dark', options = {})
   const keyLight = new THREE.DirectionalLight(isDark ? 0xeef4ff : 0xffffff, p.keyIntensity);
   keyLight.position.set(-5.5, 11.5, 7.5);
   keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(2048, 2048);
+  const shadowRes = options.shadowSize ?? 1024;
+  keyLight.shadow.mapSize.set(shadowRes, shadowRes);
   keyLight.shadow.camera.near = 2;
   keyLight.shadow.camera.far = 28;
   keyLight.shadow.camera.left = -6.5;
