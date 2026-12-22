@@ -14,6 +14,7 @@ async function check() {
   try {
     const page = await browser.newPage({viewport:{width:375,height:760}})
     const md = fs.readFileSync(path.join(root,'README.md'),'utf8')
+      .replace(/https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/refs\/heads\/main\/([\w-]+\.svg)\?v=[a-f0-9]{12}/g,'$1')
     // No requests to counters or external hosts from QA.
     const html = marked.parse(md).replace(/<picture>[^]*?<\/picture>/g,
       block => block.includes('srcset="https:') ? '' : block)

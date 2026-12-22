@@ -1,5 +1,6 @@
 """Generate GitHub-safe markup, social links and theme-matched service URLs."""
 
+from hashlib import sha256
 from html import escape
 from urllib.parse import urlencode
 from xml.etree import ElementTree
@@ -7,8 +8,12 @@ from xml.etree import ElementTree
 import config as c
 
 
+VERSIONED = {"banner", "lanyard", "stats", "langs", "trophies"}
+RAW = f"https://raw.githubusercontent.com/{c.USER}/{c.USER}/refs/heads/main/"
+
+
 def picture(dark: str, light: str, alt: str, width: str = "100%") -> str:
-    """A light fallback and two explicit sources, without cache-busting parameters."""
+    """A light fallback and two explicit sources."""
     return (
         f'<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="{escape(dark)}">\n'
         f'  <source media="(prefers-color-scheme: light)" srcset="{escape(light)}">\n'
@@ -16,10 +21,12 @@ def picture(dark: str, light: str, alt: str, width: str = "100%") -> str:
     )
 
 
-def local(stem: str, alt: str, card: bool = False) -> str:
-    return picture(
-        stem + ".svg", stem + "-light.svg", alt, str(c.CARD) if card else "100%"
-    )
+def asset_url(name: str, content: str) -> str:
+    """Use raw links because GitHub's /raw/main redirect drops query parameters."""
+    if name.removesuffix(".svg").removesuffix("-light") not in VERSIONED:
+        return name
+    version = sha256(content.encode()).hexdigest()[:12]
+    return f"{RAW}{name}?v={version}"
 
 
 def views_url(p: c.Palette) -> str:
@@ -39,6 +46,15 @@ def readme(files: dict[str, str]) -> str:
     account = f"https://github.com/{c.USER}"
     snake = f"https://raw.githubusercontent.com/{c.USER}/{c.USER}/output/github-snake"
     views = views_url(c.DARK), views_url(c.LIGHT)
+
+    def local(stem: str, alt: str, card: bool = False) -> str:
+        dark, light = stem + ".svg", stem + "-light.svg"
+        return picture(
+            asset_url(dark, files[dark]),
+            asset_url(light, files[light]),
+            alt,
+            str(c.CARD) if card else "100%",
+        )
 
     def description(stem: str) -> str:
         # Screen readers may only see the outer img alt on GitHub.

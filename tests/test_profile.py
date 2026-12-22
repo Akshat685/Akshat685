@@ -149,12 +149,16 @@ class GraphicsTests(unittest.TestCase):
             self.assertIn("light" if i % 2 else "dark", src["media"])
             if i % 2:
                 self.assertEqual(src["srcset"], images.images[i // 2]["src"])
-        paths = {
-            s["srcset"]
-            for s in images.sources
-            if not s["srcset"].startswith("https://")
-        }
-        self.assertEqual(paths, {f.name for f in ROOT.glob("*.svg")})
+        paths = {s["srcset"] for s in images.sources}
+        for name, content in files.items():
+            url = profile_readme.asset_url(name, content)
+            self.assertIn(url, paths)
+            if (
+                name.removesuffix(".svg").removesuffix("-light")
+                in profile_readme.VERSIONED
+            ):
+                self.assertTrue(url.startswith(profile_readme.RAW + name + "?v="))
+                self.assertNotEqual(url, profile_readme.asset_url(name, content + " "))
         self.assertIn(" ".join(c.NAME), markup)
         self.assertIn(c.TITLES[0], markup)
         self.assertIn("mailto:" + c.EMAIL, markup)
