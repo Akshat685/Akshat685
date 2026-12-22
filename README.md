@@ -60,12 +60,12 @@ MongoDB, Express, React, Node.js
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="stats.svg">
   <source media="(prefers-color-scheme: light)" srcset="stats-light.svg">
-  <img src="stats-light.svg" width="400" alt="Public activity · Commits 354, Public repos 23, Non-forks 22, Stars 0, Followers 0, Pull requests 3, Issues 0">
+  <img src="stats-light.svg" width="400" alt="Public activity · Commits 355, Public repos 23, Non-forks 22, Stars 0, Followers 0, Pull requests 3, Issues 0">
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="langs.svg">
   <source media="(prefers-color-scheme: light)" srcset="langs-light.svg">
-  <img src="langs-light.svg" width="400" alt="Top languages · HTML 42.4%, TypeScript 23.3%, JavaScript 17.9%, CSS 13.7%, Rich Text Format 1.5% · By bytes in non-fork repositories">
+  <img src="langs-light.svg" width="400" alt="Top languages · HTML 41.2%, TypeScript 22.8%, JavaScript 19.6%, CSS 13.8%, Rich Text Format 1.4% · By bytes in non-fork repositories">
 </picture>
 </div>
 
@@ -80,7 +80,7 @@ MongoDB, Express, React, Node.js
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="contributions.svg">
   <source media="(prefers-color-scheme: light)" srcset="contributions-light.svg">
-  <img src="contributions-light.svg" width="100%" alt="GitHub contributions · Past 365 days 180 · Current streak 1 day · Best streak 3 days · Last 30 days ending 2026-12-22 · 29">
+  <img src="contributions-light.svg" width="100%" alt="GitHub contributions · Past 365 days 181 · Current streak 1 day · Best streak 3 days · Last 30 days ending 2026-12-22 · 30">
 </picture>
 
 <picture>
