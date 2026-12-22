@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Akshat · Profile proofs</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0;background:#777;font:16px system-ui}
+main {margin:auto;max-width:100%}
+section {background:#fff;color:#1f2328}
+.dark {background:#0d1117;color:#f0f6fc}
+img {max-width:100%;height:auto;display:block}
+.row {display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}
+.row picture {max-width:100%}
+h2 {font-size:20px;margin:22px 0 8px}
+</style>
+<body>
+<script>
+const q = new URLSearchParams(location.search)
+const old = q.has('baseline')
+for (const width of q.has('w') ? [+q.get('w')] : [830,768,375]) {
+  for (const theme of q.has('theme') ? [q.get('theme')] : ['dark','light']) {
+    const main = document.body.appendChild(document.createElement('main'))
+    main.style.width = width+'px'
+    const section = main.appendChild(document.createElement('section'))
+    section.className = theme
+    function picture(name, size='100%') {
+      const root = old ? './baseline/' : '../'
+      const light = theme === 'light' && (!old || name === 'banner')
+      const src = root + name + (light ? '-light' : '') + '.svg'
+      return `<picture><img width="${size}" alt="${name}" src="${src}"></picture>`
+    }
+    const pair = (...items) => '<div class="row">'+items.join('')+'</div>'
+    section.innerHTML = picture('banner') + (old ?
+      pair(picture('lanyard',280),picture('projects',500))+
+      pair(picture('stats',495),picture('langs',335))+picture('trophies') :
+      pair(picture('lanyard',400),picture('editor',400))+
+      picture('badges')+picture('projects')+
+      pair(picture('stats',400),picture('langs',400))+picture('trophies'))
+  }
+}
+</script>
+</body>
+</html>
