@@ -23,24 +23,34 @@ async function check() {
       <style>body{margin:0;font:16px/1.5 "Segoe UI",Arial,sans-serif;color:#20252b}
       img{max-width:100%;height:auto}a{color:#0969da}
       @media(prefers-color-scheme:dark){body{background:#0d1117;color:#f0f6fc}a{color:#58a6ff}}
-      p{margin:0 0 16px}div{margin-bottom:16px}blockquote{margin:12px 0;padding-left:14px;border-left:3px solid #888}
+      p,details{margin:0 0 16px}h2{font-weight:600;font-size:24px;line-height:1.25;padding-bottom:8px;border-bottom:1px solid #818b983f;margin:24px 0 16px}summary{cursor:pointer}
       </style>${html}`)
-    for (const width of [375,768,830]) {
+    for (const width of [320,375,768,830,846]) {
       await page.setViewportSize({width,height:760})
       for (const theme of ['light','dark']) {
         await page.emulateMedia({colorScheme:theme})
         await page.waitForFunction(light => [...document.images].every(i =>
           i.complete && i.naturalWidth && i.currentSrc.endsWith('-light.svg') === light
         ),theme==='light',{timeout:5000})
-        const sizes = await page.evaluate(() => [document.images.length,document.body.scrollWidth])
-        assert.deepEqual(sizes,[9,width])
-        if (width===375 || width===830) {
+        const sizes = await page.evaluate(() => {
+          const cards=Array.from(document.querySelectorAll('a picture img'))
+          const rows=new Set(cards.map(card=>Math.round(card.getBoundingClientRect().top)))
+          return [document.images.length,document.body.scrollWidth,cards.length,rows.size]
+        })
+        assert.deepEqual(sizes,[14,width,5,width>=768?3:5])
+        if ([375,768,830].includes(width)) {
           await page.screenshot({fullPage:true,path:path.join(output,`readme-${theme}-${width}.png`)})
+        }
+        if(width===846 && theme==='dark'){
+          for(const item of await page.locator('summary').all()) await item.click()
+          assert.equal(await page.locator('details[open]').count(),2)
+          await page.screenshot({fullPage:true,path:path.join(output,'expanded-dark-846.png')})
+          for(const item of await page.locator('summary').all()) await item.click()
         }
         console.log('README',width,theme,sizes)
       }
     }
-    await page.setViewportSize({width:660,height:304})
+    await page.setViewportSize({width:660,height:195})
     await page.goto(file('banner.svg'))
     for (const [time,index] of [[0,0],[7,1],[13,2],[18,0]]) {
       const widths = await page.evaluate(t=>{

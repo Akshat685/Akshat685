@@ -12,6 +12,7 @@ from urllib.error import HTTPError
 from xml.etree import ElementTree as ET
 
 import artwork
+import generate_profile
 import config as c
 import github_data as gh
 import profile_readme
@@ -131,9 +132,24 @@ class ReadmeImages(HTMLParser):
 
 
 class GraphicsTests(unittest.TestCase):
+    def test_local_preview_matches_readme(self):
+        files = {f.name: f.read_text(encoding="utf-8") for f in ROOT.glob("*.svg")}
+        files["README.md"] = profile_readme.readme(files)
+        html = generate_profile.preview(files)
+        self.assertEqual(
+            html, (ROOT / "preview/index.html").read_text(encoding="utf-8")
+        )
+        page = ReadmeImages()
+        page.feed(html)
+        self.assertEqual(
+            {source["srcset"] for source in page.sources},
+            {"../" + file for file in files if file.endswith(".svg")},
+        )
+        self.assertTrue(all(i["src"].startswith("../") for i in page.images))
+
     def test_contrast(self):
         for p in c.THEMES.values():
-            for fg in (p.text, p.muted, p.accent, p.warning, p.success):
+            for fg in (p.text, p.muted, p.accent, p.warning, p.success, *p.art):
                 for bg in (p.background, p.surface):
                     self.assertGreaterEqual(contrast(fg, bg), 4.5, (fg, bg))
 
@@ -163,6 +179,14 @@ class GraphicsTests(unittest.TestCase):
         self.assertIn(c.TITLES[0], markup)
         self.assertIn("mailto:" + c.EMAIL, markup)
         self.assertIn(c.LINKEDIN, markup)
+        for project in c.PROJECTS:
+            self.assertIn(project.name, markup)
+            if project.slug:
+                self.assertIn(
+                    f'href="https://github.com/{c.USER}/{project.slug}"', markup
+                )
+        self.assertEqual(markup.count("<details>"), 2)
+        self.assertEqual(len(images.images), len(files) // 2 + 2)
 
     def test_assets(self):
         data = gh.snapshot(True)[0]

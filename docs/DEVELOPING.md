@@ -11,7 +11,7 @@ python -m unittest discover -s tests -v
 Start-Process .\preview\index.html
 ```
 
-For an offline render, run `python generate_profile.py --offline`. The preview page uses local images. It lays out the artwork in both themes at 830, 768 and 375 px. Append `?w=375&theme=light` or `?w=830&theme=dark` to the page URL to isolate one view. Check [the rendered README captures](REVIEW.md) for the Markdown text, project links and surrounding layout. GitHub may cache images after a change. Stable file names let it refresh them normally.
+For an offline render, run `python generate_profile.py --offline`. Open [the local preview](../preview/index.html) to see unpublished artwork. The README image links point to GitHub and can still show published work until the next push. The preview lets you switch themes, choose desktop, tablet or phone widths and expand both detail sections. Append `?w=375&theme=light` to the local page URL for a clean capture without the controls. See [rendered README captures](REVIEW.md).
 
 ## What to edit
 
@@ -19,13 +19,15 @@ For an offline render, run `python generate_profile.py --offline`. The preview p
 |---|---|
 | [config.py](../config.py) | USER, NAME, TITLES, BIO, STATUS, contact links, SKILLS, PROJECTS, CODE, LABELS, palette, typography, dimensions and motion timings |
 | [artwork.py](../artwork.py) | Shared SVG frame, text, layers, technical marks, layout, data cards and animations |
+| [landscape.py](../landscape.py) | Banner art, skyline, trees and reflected light |
+| [preview/template.html](../preview/template.html) | Local review controls and GitHub-like typography |
 | [profile_readme.py](../profile_readme.py) | Section order, picture markup, social links, external counter and snake color settings |
 | [github_data.py](../github_data.py) | Public-only queries, calendar parsing, validation and independent caches |
 | [generate_profile.py](../generate_profile.py) | CLI, XML checks and output writing |
 
-**The generator rewrites README.md and all 18 local SVGs.** Edit the sources, then regenerate. Set the two accent colors in DARK and LIGHT, run the tests for contrast and inspect the palette in the preview. The snake reads the same settings on its next run. The developer card embeds char_face_b64.txt once per theme. The original full character, PNG and guide remain in the repo.
+**The generator rewrites README.md, preview/index.html and 28 local SVGs.** Edit the sources, then regenerate. Set the two accent colors in DARK and LIGHT, run the tests for contrast and inspect the palette in the preview. The snake reads the same settings on its next run. The developer card embeds char_face_b64.txt once per theme. The original full character, PNG and guide remain in the repo.
 
-The current layout has two name lines, three short roles, five code lines, twelve skills and three milestones. Check text widths after changing copy or adding items. Project rows take a title, verified repository slug and stack. An empty slug displays plain text. No slug was verified for InvyTrack.
+The header uses a single line for the name and rotates three roles. Project cards have a name, a two-line description, a technology line and a project-specific drawing. A verified slug makes the card clickable. Invy Track has no confirmed public slug. The activity area shows key counts and a 30-day histogram. Developer details and milestones are expandable. Every generated SVG has a content-versioned URL for reliable refreshes.
 
 ## Data and motion
 
@@ -33,7 +35,7 @@ The current layout has two name lines, three short roles, five code lines, twelv
 - public-stats.json contains counts and language bytes. Commits use GitHub’s public author search. PRs and issues count public items authored by the account. Repository stars include owned public forks. Language percentages use all bytes across owned public non-forks, with only the five largest shown. Custom milestones mark the highest configured threshold reached, independent of any GitHub award program.
 - public-calendar.json contains the last public calendar date, 30 daily counts, the 365-day sum and streak lengths. The current streak ends on the final calendar day. A zero that day breaks the streak. The best streak is limited to this 365-day window. Public calendar contributions and commit search cover different activity and periods.
 - Either source can return live, cached or unavailable. An incomplete response, timeout, changed calendar markup or rate limit leaves its previous cache intact. A missing or invalid cache with no network gives an empty state. Check the two CLI status lines when diagnosing a stale profile.
-- The hero types the configured roles in an 18-second SMIL loop. Its upper layer drifts 5 units over 10 seconds. The status dot and cursor change opacity over 7 seconds. Language bars draw once over 650 ms with a 60 ms stagger. Reduced motion disables the CSS loops and substitutes a static role. The brief SMIL bar draws can still run. All text is present without animation.
+- The hero types the configured roles in an 18-second SMIL loop. The water shifts four units over 16 seconds. Stars and the code cursor change opacity over nine seconds. Language bars draw once over 650 ms with a 60 ms stagger. Reduced motion disables the CSS loops and substitutes a static role. The brief SMIL bar draws can still run. All text is present without animation.
 
 ## Optional browser QA
 
