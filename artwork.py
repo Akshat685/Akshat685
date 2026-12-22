@@ -427,27 +427,40 @@ def contribution_city(p: Palette, data: Snapshot) -> str:
     peak = max(days) or 1
     end_date = date.fromisoformat(data["end"])
 
-    # Header KPI row
+    # Locate exact Peak day & Latest active day for always-visible GitHub date labels (no hover needed!)
+    slice_364 = days[-364:] if len(days) >= 364 else ([0] * (364 - len(days)) + days)
+    peak_idx = max(range(len(slice_364)), key=lambda i: slice_364[i])
+    peak_dt = end_date - timedelta(days=363 - peak_idx)
+    peak_val = slice_364[peak_idx]
+    active_indices = [i for i, v in enumerate(slice_364) if v > 0]
+    latest_idx = active_indices[-1] if active_indices else len(slice_364) - 1
+    latest_dt = end_date - timedelta(days=363 - latest_idx)
+    latest_val = slice_364[latest_idx]
+
+    # Header KPI row (including exact dates right under Peak & Latest!)
     kpis = [
-        (c.LABELS["year"], f'{data["total"]:,}'),
+        (c.LABELS["year"], f'{data["total"]:,}', f"ending {end_date.strftime('%b %d')}"),
         (
             c.LABELS["current"],
             f'{data["current"]} {c.LABELS["day" if data["current"] == 1 else "days"]}',
+            f"latest {latest_dt.strftime('%b %d')} ({latest_val})",
         ),
         (
             c.LABELS["longest"],
             f'{data["longest"]} {c.LABELS["day" if data["longest"] == 1 else "days"]}',
+            "past 365 days",
         ),
-        (c.LABELS["peak"], f"{peak}"),
+        (c.LABELS["peak"], f"{peak}", peak_dt.strftime("%b %d, %Y")),
     ]
     body = []
-    for i, (label, val) in enumerate(kpis):
+    for i, (label, val, sub) in enumerate(kpis):
         kx = 24 + i * 160
-        body.append(text(kx, 30, label, 13, "muted", 500))
+        body.append(text(kx, 26, label, 12.5, "muted", 500))
         body.append(
-            text(kx, 58, val, 24, "accent" if i == 0 else "text", 600, mono=True)
+            text(kx, 52, val, 22, "accent" if i == 0 else "text", 600, mono=True)
         )
-    body.append(f'<path d="M24 72H{w - 24}" stroke="{p.border}"/>')
+        body.append(text(kx, 66, sub, 10.5, "muted", 400, mono=True))
+    body.append(f'<path d="M24 76H{w - 24}" stroke="{p.border}"/>')
 
     # Render genuine 52x7 isometric architectural towers back-to-front (painter's algorithm!)
     # Tile size tuned so all 52 weeks x 7 days fit centered with breathing margin.
@@ -492,7 +505,6 @@ def contribution_city(p: Palette, data: Snapshot) -> str:
     # Back-to-front draw order: increasing row (0..6), increasing col (0..51)
     towers = []
     # Map the 365 days into 52 full weeks (last 364 days, aligned ending at end_date at col 51 row 6)
-    slice_364 = days[-364:] if len(days) >= 364 else ([0] * (364 - len(days)) + days)
     for row in range(7):
         for col in range(52):
             idx = col * 7 + row
@@ -537,23 +549,39 @@ def contribution_city(p: Palette, data: Snapshot) -> str:
         "</rect></g>"
     )
 
+    # Subtle month markers along the front-bottom edge of the isometric city plinth (always visible on GitHub!)
+    month_labels = []
+    seen_months = set()
+    for col in range(0, 52):
+        idx = col * 7 + 6
+        dt = end_date - timedelta(days=363 - idx)
+        key = (dt.year, dt.month)
+        if key not in seen_months and col % 4 == 0:
+            seen_months.add(key)
+            mx = ox + col * col_x + 6 * row_x
+            my = oy + col * col_y + 6 * row_y + 21
+            month_labels.append(
+                text(mx, my, dt.strftime("%b"), 10.5, "muted", 500, "middle", True)
+            )
+    body.append(f'<g pointer-events="none">{"".join(month_labels)}</g>')
+
     # Bottom axis note & quiet legend scale
     body.append(
         text(
             24,
-            250,
-            f"52 weeks ending {end_date.isoformat()} · Tower height = daily contributions",
-            12,
+            254,
+            f"Peak: {peak_dt.strftime('%b %d, %Y')} ({peak_val}) · Latest: {latest_dt.strftime('%b %d')} ({latest_val})",
+            11.5,
             "muted",
             mono=True,
         )
     )
-    body.append(text(552, 250, "Less", 11, "muted", anchor="end"))
+    body.append(text(552, 254, "Less", 11, "muted", anchor="end"))
     for li, col in enumerate(p.city):
         body.append(
-            f'<rect x="{560 + li * 13}" y="241" width="9" height="9" rx="2" fill="{col}"/>'
+            f'<rect x="{560 + li * 13}" y="245" width="9" height="9" rx="2" fill="{col}"/>'
         )
-    body.append(text(630, 250, "More", 11, "muted"))
+    body.append(text(630, 254, "More", 11, "muted"))
 
     desc = (
         f'{c.LABELS["year"]} {data["total"]:,} · {c.LABELS["current"]} {data["current"]} · '
