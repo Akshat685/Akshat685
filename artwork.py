@@ -10,7 +10,7 @@ Generates:
 - footer.svg         Minimal animated horizon closing bar with AS monogram
 """
 
-from datetime import date
+from datetime import date, timedelta
 from math import cos, pi, sin
 import re
 from xml.sax.saxutils import escape
@@ -491,35 +491,39 @@ def contribution_city(p: Palette, data: Snapshot) -> str:
 
     # Back-to-front draw order: increasing row (0..6), increasing col (0..51)
     towers = []
-    # Map the 365 days into 52 full weeks (last 364 days, aligned ending today at col 51 row 6)
+    # Map the 365 days into 52 full weeks (last 364 days, aligned ending at end_date at col 51 row 6)
     slice_364 = days[-364:] if len(days) >= 364 else ([0] * (364 - len(days)) + days)
     for row in range(7):
         for col in range(52):
             idx = col * 7 + row
             val = slice_364[idx]
+            day_dt = end_date - timedelta(days=363 - idx)
+            day_label = f"{day_dt.strftime('%a, %b')} {day_dt.day}, {day_dt.year}"
+            unit = "contribution" if val == 1 else "contributions"
             bx = ox + col * col_x + row * row_x
             by = oy + col * col_y + row * row_y
             th = 2.0 if val == 0 else (5.0 + (val / peak) ** 0.78 * 48.0)
             top_c = color_for(val)
             left_c = _shade_hex(top_c, 0.72)
             right_c = _shade_hex(top_c, 0.54)
-            # Isometric diamond footprint half-width
             wx = 4.2
             wy = 2.2
-            # Top face diamond
             tx0, ty0 = bx, by - th
             top_pts = f"{tx0:.1f},{ty0 - wy:.1f} {tx0 + wx:.1f},{ty0:.1f} {tx0:.1f},{ty0 + wy:.1f} {tx0 - wx:.1f},{ty0:.1f}"
             left_pts = f"{tx0 - wx:.1f},{ty0:.1f} {tx0:.1f},{ty0 + wy:.1f} {bx:.1f},{by + wy:.1f} {bx - wx:.1f},{by:.1f}"
             right_pts = f"{tx0 + wx:.1f},{ty0:.1f} {tx0:.1f},{ty0 + wy:.1f} {bx:.1f},{by + wy:.1f} {bx + wx:.1f},{by:.1f}"
             towers.append(
+                f'<g class="tower" data-date="{day_dt.isoformat()}" data-count="{val}">'
+                f"<title>{day_label} · {val} {unit}</title>"
                 f'<polygon points="{left_pts}" fill="{left_c}"/>'
                 f'<polygon points="{right_pts}" fill="{right_c}"/>'
                 f'<polygon points="{top_pts}" fill="{top_c}"/>'
+                f"</g>"
             )
 
     body.append(f'<g>{"".join(towers)}</g>')
 
-    # Subtle ambient sheen beam sweeping left -> right across skyline
+    # Subtle ambient sheen beam sweeping left -> right across skyline (pointer-events: none so hover hits towers!)
     body.append(
         '<defs><linearGradient id="sweep" x1="0" x2="1">'
         '<stop offset="0" stop-color="#fff" stop-opacity="0"/>'
@@ -527,7 +531,7 @@ def contribution_city(p: Palette, data: Snapshot) -> str:
         '<stop offset="1" stop-color="#fff" stop-opacity="0"/>'
         "</linearGradient>"
         '<clipPath id="cityclip"><rect x="24" y="76" width="612" height="162"/></clipPath></defs>'
-        '<g class="motion" clip-path="url(#cityclip)">'
+        '<g class="motion" clip-path="url(#cityclip)" pointer-events="none">'
         '<rect x="-120" y="76" width="110" height="162" fill="url(#sweep)">'
         '<animate attributeName="x" values="-120;680" dur="9s" repeatCount="indefinite"/>'
         "</rect></g>"
@@ -556,7 +560,8 @@ def contribution_city(p: Palette, data: Snapshot) -> str:
         f'{c.LABELS["longest"]} {data["longest"]} · {c.LABELS["peak"]} {peak} '
         f'ending {end_date.isoformat()}'
     )
-    return frame(p, w, h, c.LABELS["contributions"], desc, "".join(body))
+    city_css = f".tower{{cursor:pointer}}.tower:hover polygon{{filter:brightness(1.28);stroke:{p.accent};stroke-width:.45}}"
+    return frame(p, w, h, c.LABELS["contributions"], desc, "".join(body), css=city_css)
 
 
 def trophies(p: Palette, data: Snapshot) -> str:

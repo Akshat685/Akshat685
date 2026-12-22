@@ -331,6 +331,7 @@ export function App() {
           <div className="city-panel">
             <CityCanvas
               days={calendar?.days || calendar?.daily || []}
+              endDate={calendar?.end}
               theme={theme}
               reducedMotion={reducedMotion}
             />

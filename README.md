@@ -49,7 +49,7 @@
 <h2>Contribution city</h2>
 
 <div align="center">
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Akshat685/Akshat685/refs/heads/main/contributions.svg?v=3307ed672264"><source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Akshat685/Akshat685/refs/heads/main/contributions-light.svg?v=4440c9e2e884"><img src="https://raw.githubusercontent.com/Akshat685/Akshat685/refs/heads/main/contributions-light.svg?v=4440c9e2e884" width="762" alt="Contribution city · Past 365 days 191 · Current streak 1 · Longest streak 3 · Peak day 22 ending 2026-12-22"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Akshat685/Akshat685/refs/heads/main/contributions.svg?v=a8c2e0335cbf"><source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Akshat685/Akshat685/refs/heads/main/contributions-light.svg?v=3c026666adfd"><img src="https://raw.githubusercontent.com/Akshat685/Akshat685/refs/heads/main/contributions-light.svg?v=3c026666adfd" width="762" alt="Contribution city · Past 365 days 191 · Current streak 1 · Longest streak 3 · Peak day 22 ending 2026-12-22"></picture>
 </div>
 
 <details>

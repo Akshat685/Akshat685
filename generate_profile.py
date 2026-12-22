@@ -29,6 +29,34 @@ def load_media_bytes() -> dict[str, bytes]:
     return media
 
 
+def _build_city_hit_overlay(svg_text: str) -> str:
+    """Extract tower hit polygons from contributions.svg so preview/index.html shows instant date tooltips."""
+    towers = re.findall(
+        r'<g class="tower" data-date="([^"]+)" data-count="(\d+)"><title>([^<]+)</title>(.*?)</g>',
+        svg_text,
+        re.DOTALL,
+    )
+    if not towers:
+        return ""
+    hits = []
+    for dt, cnt, title, inner in towers:
+        polys = re.findall(r'points="([^"]+)"', inner)
+        if not polys:
+            continue
+        # Combine bounding polygons inside a single hover group
+        paths = "".join(
+            f'<polygon points="{pts}" fill="transparent"/>' for pts in polys
+        )
+        hits.append(
+            f'<g class="city-hit" data-date="{dt}" data-count="{cnt}" data-label="{title}">{paths}</g>'
+        )
+    return (
+        '<svg class="city-overlay" viewBox="0 0 660 266" aria-hidden="true">'
+        + "".join(hits)
+        + "</svg>"
+    )
+
+
 def preview(files: dict[str, str], media_bytes: dict[str, bytes]) -> str:
     """Produce a 100% offline local preview mirroring exact README markup."""
     content = files["README.md"]
@@ -50,6 +78,15 @@ def preview(files: dict[str, str], media_bytes: dict[str, bytes]) -> str:
         f'<a href="https://raw.githubusercontent.com/{config.USER}/{config.USER}/output/github-snake-dark.svg">view snake SVG</a>.</em></p>',
         content,
     )
+    # Attach interactive hover overlay directly over the Contribution City image (README stays GitHub-safe!)
+    overlay = _build_city_hit_overlay(files.get("contributions.svg", ""))
+    if overlay:
+        content = re.sub(
+            r'(<picture>[^\n]*contributions\.svg[^\n]*</picture>)',
+            lambda m: f'<span class="city-interactive">{m.group(1)}{overlay}<span class="city-tooltip" hidden></span></span>',
+            content,
+            count=1,
+        )
     template = (ROOT / "preview/template.html").read_text(encoding="utf-8")
     return template.replace("<!-- PROFILE -->", content)
 

@@ -1,16 +1,36 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { createRoundedBox, createStudioEnvironment, createStudioRenderer } from '@studio/scenes/shared.js';
 
 interface Props {
   days: number[];
+  endDate?: string;
   theme: 'dark' | 'light';
   reducedMotion: boolean;
 }
 
-/** Real-data 3D WebGL isometric contribution city rendered directly from public-calendar.json. */
-export function CityCanvas({ days, theme, reducedMotion }: Props) {
+interface TooltipState {
+  label: string;
+  x: number;
+  y: number;
+}
+
+function formatIsoDay(endIso: string | undefined, daysBack: number): string {
+  const base = endIso ? new Date(`${endIso}T12:00:00Z`) : new Date();
+  base.setUTCDate(base.getUTCDate() - daysBack);
+  return base.toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+/** Real-data 3D WebGL isometric contribution city with raycast hover date tooltips. */
+export function CityCanvas({ days, endDate, theme, reducedMotion }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
+  const [tooltip, setTooltip] = useState<TooltipState | null>(null);
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -52,6 +72,7 @@ export function CityCanvas({ days, theme, reducedMotion }: Props) {
     city.add(base);
 
     const slice = days.slice(-364);
+    const padOffset = Math.max(0, 364 - slice.length);
     const peak = Math.max(...slice, 1);
     const palette = isDark
       ? [0x1c2432, 0x22466e, 0x2d6ea8, 0x4a9be0, 0x63d2e8]
@@ -63,11 +84,20 @@ export function CityCanvas({ days, theme, reducedMotion }: Props) {
       roughness: 0.32,
       metalness: 0.35,
     }));
+    const hoverMat = new THREE.MeshStandardMaterial({
+      color: isDark ? 0x9ed0ff : 0x1252a8,
+      emissive: isDark ? 0x69aeff : 0x1252a8,
+      emissiveIntensity: isDark ? 0.75 : 0.28,
+      roughness: 0.2,
+      metalness: 0.4,
+    });
 
+    const towers: THREE.Mesh[] = [];
     const unitGeo = new THREE.BoxGeometry(0.22, 1, 0.28);
     for (let col = 0; col < 52; col++) {
       for (let row = 0; row < 7; row++) {
-        const val = slice[col * 7 + row] ?? 0;
+        const idx = col * 7 + row;
+        const val = idx < padOffset ? 0 : (slice[idx - padOffset] ?? 0);
         const frac = val / peak;
         const lvl = val === 0 ? 0 : frac < 0.2 ? 1 : frac < 0.45 ? 2 : frac < 0.75 ? 3 : 4;
         const th = val === 0 ? 0.08 : 0.22 + Math.pow(frac, 0.78) * 3.1;
@@ -75,9 +105,54 @@ export function CityCanvas({ days, theme, reducedMotion }: Props) {
         mesh.scale.y = th;
         mesh.position.set((col - 25.5) * 0.275, th / 2 - 0.02, (row - 3) * 0.36);
         mesh.castShadow = val > 0;
+        const daysBack = 363 - idx;
+        mesh.userData = {
+          baseMat: mats[lvl],
+          label: `${formatIsoDay(endDate, daysBack)} · ${val} ${val === 1 ? 'contribution' : 'contributions'}`,
+        };
         city.add(mesh);
+        towers.push(mesh);
       }
     }
+
+    const raycaster = new THREE.Raycaster();
+    const ndc = new THREE.Vector2();
+    let hovered: THREE.Mesh | null = null;
+    let isHovering = false;
+
+    const clearHover = () => {
+      if (hovered) {
+        hovered.material = hovered.userData.baseMat;
+        hovered = null;
+      }
+      isHovering = false;
+      setTooltip(null);
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      const rect = wrap.getBoundingClientRect();
+      ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(ndc, camera);
+      const hits = raycaster.intersectObjects(towers, false);
+      if (hits.length > 0) {
+        const mesh = hits[0].object as THREE.Mesh;
+        if (hovered && hovered !== mesh) hovered.material = hovered.userData.baseMat;
+        hovered = mesh;
+        hovered.material = hoverMat;
+        isHovering = true;
+        setTooltip({
+          label: mesh.userData.label,
+          x: Math.max(96, Math.min(rect.width - 96, e.clientX - rect.left)),
+          y: Math.max(36, e.clientY - rect.top),
+        });
+      } else {
+        clearHover();
+      }
+    };
+
+    wrap.addEventListener('pointermove', onPointerMove);
+    wrap.addEventListener('pointerleave', clearHover);
 
     const ro = new ResizeObserver(() => {
       const nw = wrap.clientWidth || 640;
@@ -89,26 +164,50 @@ export function CityCanvas({ days, theme, reducedMotion }: Props) {
     ro.observe(wrap);
 
     let raf = 0;
-    const start = performance.now();
+    let elapsed = 0;
+    let lastNow = performance.now();
     const tick = (now: number) => {
-      const t = reducedMotion ? 0 : (now - start) / 1000;
-      city.rotation.y = Math.sin(t * 0.28) * 0.34 - 0.22;
+      const dt = (now - lastNow) / 1000;
+      lastNow = now;
+      if (!reducedMotion && !isHovering) elapsed += dt;
+      city.rotation.y = Math.sin(elapsed * 0.28) * 0.34 - 0.22;
       renderer.render(scene, camera);
-      if (!reducedMotion) raf = requestAnimationFrame(tick);
+      if (!reducedMotion || isHovering) raf = requestAnimationFrame(tick);
     };
     tick(performance.now());
 
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
-      scene.traverse((obj: any) => {
-        if (obj.geometry) obj.geometry.dispose();
-        if (obj.material) (Array.isArray(obj.material) ? obj.material : [obj.material]).forEach((m: any) => m.dispose());
-      });
+      wrap.removeEventListener('pointermove', onPointerMove);
+      wrap.removeEventListener('pointerleave', clearHover);
+      unitGeo.dispose();
+      mats.forEach((m) => m.dispose());
+      hoverMat.dispose();
+      base.geometry.dispose();
+      (base.material as THREE.Material).dispose();
       renderer.dispose();
       canvas.remove();
     };
-  }, [days, theme, reducedMotion]);
+  }, [days, endDate, theme, reducedMotion]);
 
-  return <div ref={wrapRef} className="city-stage" aria-label="Interactive 3D contribution city based on real 365-day GitHub data" />;
+  return (
+    <div
+      ref={wrapRef}
+      className="city-stage"
+      role="img"
+      aria-label="Interactive 3D contribution city based on real 365-day GitHub data — hover a bar for date and count"
+      style={{ position: 'relative', cursor: tooltip ? 'pointer' : 'default' }}
+    >
+      {tooltip && (
+        <div
+          className="city-tooltip-3d"
+          style={{ left: tooltip.x, top: tooltip.y }}
+          role="tooltip"
+        >
+          {tooltip.label}
+        </div>
+      )}
+    </div>
+  );
 }
