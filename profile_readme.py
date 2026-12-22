@@ -2,6 +2,7 @@
 
 from html import escape
 from urllib.parse import urlencode
+from xml.etree import ElementTree
 
 import config as c
 
@@ -23,18 +24,27 @@ def local(stem: str, alt: str, card: bool = False) -> str:
 
 def views_url(p: c.Palette) -> str:
     """Use the existing view counter with the active theme."""
-    accent = p.accent[1:]
+    # The service prints white text, even on the dark theme.
+    accent = (p.rust if p == c.DARK else p.accent)[1:]
     return "https://komarev.com/ghpvc/?" + urlencode(
-        dict(username=c.USER, color=accent, style="flat-square", label="Profile views")
+        dict(
+            username=c.USER, color=accent, style="flat-square", label=c.LABELS["views"]
+        )
     )
 
 
-def readme() -> str:
+def readme(files: dict[str, str]) -> str:
     """Keep project names, links and essential identity accessible as real text."""
     name = " ".join(c.NAME)
     account = f"https://github.com/{c.USER}"
     snake = f"https://raw.githubusercontent.com/{c.USER}/{c.USER}/output/github-snake"
     views = views_url(c.DARK), views_url(c.LIGHT)
+
+    def description(stem: str) -> str:
+        # Screen readers may only see the outer img alt on GitHub.
+        svg = ElementTree.fromstring(files[stem + ".svg"])
+        return c.LABELS[stem] + " · " + svg.findtext("{http://www.w3.org/2000/svg}desc")
+
     projects = []
     for title, slug, stack in c.PROJECTS:
         label = f"[{title}]({account}/{slug})" if slug else title
@@ -51,9 +61,7 @@ def readme() -> str:
                 '<div align="center">\n'
                 + local("lanyard", name + " · " + c.STATUS, True)
                 + "\n"
-                + local(
-                    "editor", "TypeScript stack with React, Node.js and MongoDB", True
-                )
+                + local("editor", description("editor"), True)
                 + "\n</div>",
                 local(
                     "badges",
@@ -62,33 +70,33 @@ def readme() -> str:
                 local("projects", c.LABELS["projects"]),
                 *projects,
                 f"> *{c.QUOTE}*",
-                "## " + c.LABELS["stats"],
+                "## " + c.LABELS["overview"],
                 '<div align="center">\n'
-                + local("stats", "Public GitHub activity for " + c.USER, True)
+                + local("stats", description("stats"), True)
                 + "\n"
                 + local(
                     "langs",
-                    "Top five languages by bytes in non-fork repositories",
+                    description("langs") + " · " + c.LABELS["language_basis"],
                     True,
                 )
                 + "\n</div>",
                 local(
                     "trophies",
-                    "Milestones reached for commits, public repositories and pull requests",
+                    description("trophies"),
                 ),
                 "## " + c.LABELS["activity"],
                 local(
                     "contributions",
-                    "Contribution streaks over 365 days and daily activity over 30 days",
+                    description("contributions"),
                 ),
                 picture(
                     snake + "-dark.svg",
                     snake + ".svg",
-                    "Snake tracing my GitHub contribution calendar",
+                    c.LABELS["snake"],
                 ),
                 "## " + c.LABELS["connect"],
                 links,
-                picture(*views, "GitHub profile views", "145"),
+                picture(*views, c.LABELS["views"], "145"),
                 f"*{c.SIGNOFF}*",
             ]
         )
@@ -100,5 +108,5 @@ def snake_settings() -> None:
     """Write safe step outputs for the separate contribution snake workflow."""
     print(f"user={c.USER}")
     for theme, p in c.THEMES.items():
-        dots = ",".join([p.surface, p.border, p.muted, p.success, p.accent])
+        dots = ",".join([p.surface, p.border, p.muted, p.success, p.text])
         print(f"{theme}=color_snake={p.accent}&color_dots={dots}")

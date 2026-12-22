@@ -37,7 +37,7 @@ def main() -> None:
         for stem, svg in artwork.render(palette, data, calendar).items():
             ElementTree.fromstring(svg)
             files[f"{stem}{suffix}.svg"] = svg
-    files["README.md"] = readme()
+    files["README.md"] = readme(files)
     for name, content in files.items():
         write(name, content)
 

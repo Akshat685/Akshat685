@@ -7,7 +7,7 @@
 </picture>
 
 **Akshat Shettigar** · Full Stack Developer<br>
-I build responsive web apps and explore how language models can answer questions using retrieved sources.
+I build web apps with React and Node.js. My project CiteCrawl lets you ask questions about a website and follow the answers back to the source.
 
 <div align="center">
 <picture>
@@ -18,7 +18,7 @@ I build responsive web apps and explore how language models can answer questions
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="editor.svg">
   <source media="(prefers-color-scheme: light)" srcset="editor-light.svg">
-  <img src="editor-light.svg" width="400" alt="TypeScript stack with React, Node.js and MongoDB">
+  <img src="editor-light.svg" width="400" alt="stack.ts · const stack = {   ui: &quot;React&quot;,   api: &quot;Node.js&quot;,   data: &quot;MongoDB&quot;, } as const;">
 </picture>
 </div>
 
@@ -54,25 +54,25 @@ MongoDB, Express, React, Node.js
 
 > *First, solve the problem. Then, write the code.*
 
-## GitHub activity
+## GitHub at a glance
 
 <div align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="stats.svg">
   <source media="(prefers-color-scheme: light)" srcset="stats-light.svg">
-  <img src="stats-light.svg" width="400" alt="Public GitHub activity for Akshat685">
+  <img src="stats-light.svg" width="400" alt="Public activity · Commits 354, Public repos 23, Non-forks 22, Stars 0, Followers 0, Pull requests 3, Issues 0">
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="langs.svg">
   <source media="(prefers-color-scheme: light)" srcset="langs-light.svg">
-  <img src="langs-light.svg" width="400" alt="Top five languages by bytes in non-fork repositories">
+  <img src="langs-light.svg" width="400" alt="Top languages · HTML 42.4%, TypeScript 23.3%, JavaScript 17.9%, CSS 13.7%, Rich Text Format 1.5% · By bytes in non-fork repositories">
 </picture>
 </div>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="trophies.svg">
   <source media="(prefers-color-scheme: light)" srcset="trophies-light.svg">
-  <img src="trophies-light.svg" width="100%" alt="Milestones reached for commits, public repositories and pull requests">
+  <img src="trophies-light.svg" width="100%" alt="Milestones · Commits 250+, Public repos 20+, Pull requests 3+">
 </picture>
 
 ## Contributions
@@ -80,7 +80,7 @@ MongoDB, Express, React, Node.js
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="contributions.svg">
   <source media="(prefers-color-scheme: light)" srcset="contributions-light.svg">
-  <img src="contributions-light.svg" width="100%" alt="Contribution streaks over 365 days and daily activity over 30 days">
+  <img src="contributions-light.svg" width="100%" alt="GitHub contributions · Past 365 days 180 · Current streak 1 day · Best streak 3 days · Last 30 days ending 2026-12-22 · 29">
 </picture>
 
 <picture>
@@ -94,9 +94,9 @@ MongoDB, Express, React, Node.js
 [Email](mailto:akshatshettigar2001@gmail.com) · [GitHub](https://github.com/Akshat685) · [LinkedIn](https://www.linkedin.com/in/akshat-shettigar-dev/)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://komarev.com/ghpvc/?username=Akshat685&amp;color=ff8958&amp;style=flat-square&amp;label=Profile+views">
+  <source media="(prefers-color-scheme: dark)" srcset="https://komarev.com/ghpvc/?username=Akshat685&amp;color=ac381d&amp;style=flat-square&amp;label=Profile+views">
   <source media="(prefers-color-scheme: light)" srcset="https://komarev.com/ghpvc/?username=Akshat685&amp;color=ad3512&amp;style=flat-square&amp;label=Profile+views">
-  <img src="https://komarev.com/ghpvc/?username=Akshat685&amp;color=ad3512&amp;style=flat-square&amp;label=Profile+views" width="145" alt="GitHub profile views">
+  <img src="https://komarev.com/ghpvc/?username=Akshat685&amp;color=ad3512&amp;style=flat-square&amp;label=Profile+views" width="145" alt="Profile views">
 </picture>
 
 *Always learning, always building.*

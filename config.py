@@ -8,7 +8,7 @@ NAME = ("Akshat", "Shettigar")
 TITLES = ("Full Stack Developer", "AI Engineer", "Open Source Contributor")
 EMAIL = "akshatshettigar2001@gmail.com"
 LINKEDIN = "https://www.linkedin.com/in/akshat-shettigar-dev/"
-BIO = "I build responsive web apps and explore how language models can answer questions using retrieved sources."
+BIO = "I build web apps with React and Node.js. My project CiteCrawl lets you ask questions about a website and follow the answers back to the source."
 QUOTE = "First, solve the problem. Then, write the code."
 SIGNOFF = "Always learning, always building."
 STATUS = "Open to collaboration"
@@ -59,12 +59,14 @@ LABELS = {
     "editor": "stack.ts",
     "badges": "Tools & techniques",
     "projects": "Selected projects",
-    "stats": "GitHub activity",
+    "stats": "Public activity",
+    "overview": "GitHub at a glance",
     "langs": "Top languages",
     "trophies": "Milestones",
     "empty": "No public data available",
     "activity": "Contributions",
-    "calendar": "Daily contributions",
+    "contributions": "GitHub contributions",
+    "ending": "ending",
     "year": "Past 365 days",
     "current": "Current streak",
     "longest": "Best streak",
@@ -73,6 +75,8 @@ LABELS = {
     "period": "Last 30 days",
     "connect": "Let’s connect",
     "language_basis": "By bytes in non-fork repositories",
+    "views": "Profile views",
+    "snake": "Snake tracing my GitHub contribution calendar",
 }
 METRICS = (
     ("commits", "Commits"),

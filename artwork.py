@@ -426,7 +426,7 @@ def trophies(p: Palette, data: Snapshot) -> str:
 
 def contributions(p: Palette, data: Snapshot) -> str:
     """Daily bars and consecutive active days in the trailing year."""
-    title = c.LABELS["calendar"]
+    title = c.LABELS["contributions"]
     if not data:
         empty = c.LABELS["empty"]
         body = text(c.WIDE // 2, 80, empty, c.WIDE_TEXT, "muted", anchor="middle")
@@ -462,7 +462,9 @@ def contributions(p: Palette, data: Snapshot) -> str:
     body += text(
         638, 306, end.isoformat(), c.WIDE_TEXT, "muted", anchor="end", mono=True
     )
-    details.append(f"{end.isoformat()} / " + ", ".join(map(str, days)))
+    details.append(
+        f"{c.LABELS['period']} {c.LABELS['ending']} {end.isoformat()} · {sum(days)}"
+    )
     return frame(p, c.WIDE, c.CALENDAR_H, title, " · ".join(details), body)
 
 
