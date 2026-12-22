@@ -5,7 +5,7 @@
 Run these commands in PowerShell at the repository root. Python 3.11 or later is sufficient. There is no package installation or frontend build for the profile.
 
 ```powershell
-git switch profile-redesign
+git switch main
 python generate_profile.py
 python -m unittest discover -s tests -v
 Start-Process .\preview\index.html
@@ -54,15 +54,15 @@ node preview/capture.cjs --baseline
 
 ## Publish when ready
 
-The commits are local. Review the diff before publishing the branch.
+The redesign is on local main. Review the diff before publishing.
 
 ```powershell
-git switch profile-redesign
+git switch main
 git status --short --branch
-git diff --stat main...HEAD
-git push -u origin profile-redesign
+git diff --stat origin/main...HEAD
+git push origin main
 ```
 
-Open a [pull request into main](https://github.com/Akshat685/Akshat685/compare/main...profile-redesign?expand=1) and merge when ready. The profile reads the default branch. If main has advanced, incorporate those changes and retest before merging.
+The profile reads the default branch. If the remote has advanced, incorporate those changes and retest before pushing.
 
-After merge, use **Actions → Refresh profile artwork → Run workflow** on the default branch for an immediate refresh. The same workflow runs at 01:17 UTC, validates generated files and commits only when the staged outputs differ. GitHub Actions needs contents write access and a branch rule allowing that commit. A protected branch may reject it. The separate **Generate Snake Animation** workflow runs at 00:00 UTC or on manual dispatch and publishes the two snake SVGs to output. Neither workflow triggers on pushes. No personal access token is required.
+After publishing, use **Actions → Refresh profile artwork → Run workflow** on the default branch for an immediate refresh. The same workflow runs at 01:17 UTC, validates generated files and commits only when the staged outputs differ. GitHub Actions needs contents write access and a branch rule allowing that commit. A protected branch may reject it. The separate **Generate Snake Animation** workflow runs at 00:00 UTC or on manual dispatch and publishes the two snake SVGs to output. Neither workflow triggers on pushes. No personal access token is required.
