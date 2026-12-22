@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError
+from urllib.parse import urlsplit
 from xml.etree import ElementTree as ET
 
 import artwork
@@ -134,6 +135,21 @@ class ReadmeImages(HTMLParser):
 
 
 class GraphicsTests(unittest.TestCase):
+    def test_profile_media_budget(self):
+        images = ReadmeImages()
+        images.feed((ROOT / "README.md").read_text(encoding="utf-8"))
+        for theme in c.THEMES:
+            # SVG fragments such as #repo and #live share a single download.
+            urls = {urlsplit(s["srcset"])._replace(fragment="").geturl()
+                    for s in images.sources if theme in s["media"]}
+            self.assertLessEqual(len(urls), 12)
+            size = 0
+            for url in urls:
+                self.assertTrue(url.startswith(profile_readme.RAW), url)
+                path = ROOT / url.removeprefix(profile_readme.RAW).split("?")[0]
+                size += path.stat().st_size
+            self.assertLess(size, 1_000_000)
+
     def test_city_hover_dates_match_calendar_and_tower_positions(self):
         calendar = gh.snapshot(True, gh.CALENDAR, calendar=True)[0]
         end = date.fromisoformat(calendar["end"])
@@ -240,7 +256,7 @@ class GraphicsTests(unittest.TestCase):
             self.assertTrue(root.findtext(NS + "title"))
             self.assertNotRegex(svg, r"@import|<script|foreignObject|href=.https?:")
             for image in root.iter(NS + "image"):
-                self.assertTrue(image.get("href").startswith("data:image/png;base64,"))
+                self.assertTrue(image.get("href").startswith("data:image/webp;base64,"))
 
     def test_project_cards_and_category_pages(self):
         media = generate_profile.load_media_bytes()
@@ -256,15 +272,15 @@ class GraphicsTests(unittest.TestCase):
                 self.assertIn(widths, ([100], [100, 100], [50, 50]))
             for label, target in pages.items():
                 self.assertIn(target, section)
-                active = project_cards.FILTERS[label][0] + "-active.svg"
+                active = "#" + project_cards.FILTERS[label][0] + "-active"
                 self.assertEqual(active in section, label == category)
             for project in c.PROJECTS:
-                image = f"assets/projects/{project.stem}.svg"
-                self.assertIn(image, media)
+                image = "assets/projects/cards.svg"
+                url = profile_readme.asset_url(image, media[image]) + "#" + project.stem
                 if category not in ("All", project.category):
-                    self.assertNotIn(image, section)
+                    self.assertNotIn(url, section)
                     continue
-                self.assertEqual(section.count(profile_readme.asset_url(image, media[image])), 1)
+                self.assertEqual(section.count(url), 1)
                 self.assertIn(f"/{project.diorama}.gif", section)
                 for tag in project.tech:
                     self.assertIn(tag, section)

@@ -85,7 +85,7 @@ async function main() {
       }
     }
 
-    // Check reduced-motion automatically swaps GIFs to static PNG fallbacks!
+    // Check the reduced-motion PNG fallbacks.
     await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 375, height: 844 });
     await page.goto(`${fileUrl('preview/index.html')}?w=375&theme=dark`, { waitUntil: 'load' });
@@ -93,8 +93,7 @@ async function main() {
     const reducedSrcs = await page.evaluate(() =>
       [...document.images].map((i) => i.currentSrc || i.src)
     );
-    const gifLeft = reducedSrcs.filter((s) => s.endsWith('.gif'));
-    assert.equal(gifLeft.length, 0, `Reduced motion still loaded GIFs: ${gifLeft.join(', ')}`);
+    assert.equal(reducedSrcs.filter((s) => s.endsWith('-static.png')).length, 2);
     await page.screenshot({ fullPage: true, path: path.join(OUT, 'profile-reduced-dark-375.png') });
 
     // Check interactive preview controls (theme/width/expand)

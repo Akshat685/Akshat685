@@ -18,7 +18,7 @@ FILTERS = {
 FOOTER = {"repo": 10, "live": 8, "preview": 32, "private": 18}
 
 
-def heading(p: c.Palette) -> str:
+def heading(p: c.Palette) -> tuple[int, int, str, str]:
     body = (
         text(8, 19, "03 / SELECTED WORK", 12, "accent", 500, mono=True)
         + text(8, 65, c.LABELS["projects"], 32, weight=600, tracking=-1)
@@ -27,11 +27,12 @@ def heading(p: c.Palette) -> str:
         + text(8, 116, "to explore the code and 3D preview.", 14, "muted")
         + '</g>'
     )
-    css = "@media(max-width:340px){.wide{display:none}.mono{font-size:23px}.text{font-size:54px;transform:translateY(37px)}}"
-    return frame(p, 600, 132, c.LABELS["projects"], "Selected work", body, css, panel=False)
+    css = ("@media(max-width:340px){.heading .wide{display:none}.heading .mono{font-size:23px}"
+           ".heading .text{font-size:54px;transform:translateY(37px)}}")
+    return 600, 132, body, css
 
 
-def pill(p: c.Palette, label: str, width: int, selected: bool) -> str:
+def pill(p: c.Palette, label: str, width: int, selected: bool) -> tuple[int, int, str, str]:
     stroke = p.accent if selected else p.border
     bg = p.surface_elevated if selected else p.background
     tone = "text" if selected else "muted"
@@ -42,20 +43,21 @@ def pill(p: c.Palette, label: str, width: int, selected: bool) -> str:
         + text(width / 2 - 3.5, 108, label, 13, tone, 500, "middle", cls="wide")
         + text(width / 2 - 3.5, 100, compact[label], 23, tone, 500, "middle", cls="compact")
     )
-    css = (f".compact{{display:none}}@media(max-width:{width * .61:.1f}px){{"
-           ".wide{display:none}.compact{display:inline}rect{y:68px;height:48px;rx:24px}}")
-    return frame(p, width, 132, label, "Project category", body, css, panel=False)
+    css = (f"@media(max-width:{width * .61:.1f}px){{"
+           f".pill{width} .wide{{display:none}}.pill{width} .compact{{display:inline}}"
+           f".pill{width} rect{{y:68px;height:48px;rx:24px}}}}")
+    return width, 132, f'<g class="pill{width}">{body}</g>', css
 
 
-def card(p: c.Palette, project: c.Project, accent: str, png: bytes) -> str:
+def card(p: c.Palette, project: c.Project, accent: str, webp: bytes) -> tuple[int, int, str, str]:
     # SVGs loaded via <img> cannot fetch external screenshots.
-    image = b64encode(png).decode("ascii")
+    image = b64encode(webp).decode("ascii")
     body = (
-        '<defs><clipPath id="screen"><rect x="9" y="1" width="482" height="302" rx="12"/></clipPath></defs>'
+        f'<defs><clipPath id="screen-{project.stem}"><rect x="9" y="1" width="482" height="302" rx="12"/></clipPath></defs>'
         f'<rect x="8.7" y=".7" width="482.6" height="432.6" rx="12" fill="{p.surface}" '
         f'stroke="{p.border}" stroke-width="1.4"/>'
-        f'<image x="9" y="1" width="482" height="271" clip-path="url(#screen)" '
-        f'preserveAspectRatio="xMidYMin slice" href="data:image/png;base64,{image}"/>'
+        f'<image x="9" y="1" width="482" height="271" clip-path="url(#screen-{project.stem})" '
+        f'preserveAspectRatio="xMidYMin slice" href="data:image/webp;base64,{image}"/>'
         f'<path class="wide" d="M9 272H491" stroke="{p.border}"/>'
         '<g class="wide">'
         + text(26, 304, project.name, 18, weight=700, tracking=-0.35)
@@ -77,12 +79,11 @@ def card(p: c.Palette, project: c.Project, accent: str, png: bytes) -> str:
         + text(26, 355, " · ".join(project.tech[2:]), 23, "muted", mono=True)
         + '</g>'
     )
-    css = (".compact{display:none}@media(max-width:305px){.wide{display:none}"
-           ".compact{display:inline}#screen rect{height:230px}}")
-    return frame(p, 500, 380, project.name, project.summary, body, css, panel=False)
+    css = "@media(max-width:305px){.wide{display:none}.compact{display:inline}clipPath rect{height:230px}}"
+    return 500, 380, body, css
 
 
-def action(p: c.Palette, key: str) -> str:
+def action(p: c.Palette, key: str) -> tuple[int, int, str, str]:
     labels = {"repo": "Repo", "live": "Live", "preview": "3D preview", "private": "Private / in progress"}
     icons = {
         "repo": "M5 14v-2c-4 1-3-2-5-2m11 4v-3c0-1-.4-1.5-1-2 4-.5 5-4 3-6l-.2-3-3 1H6L3 0l-.2 3c-2 2-1 5.5 3 6-.6.5-1 1-1 2",
@@ -104,10 +105,25 @@ def action(p: c.Palette, key: str) -> str:
         + icon + text(x, 25, label, 13, "muted" if key == "private" else "accent", 500)
     )
     width = FOOTER[key] * 10
-    css = f"@media(max-width:{width * .61:.1f}px){{text{{font-size:19px;transform:translateY(4px)}}}}"
+    css = f"@media(max-width:{width * .61:.1f}px){{.{key} text{{font-size:19px;transform:translateY(4px)}}}}"
     if key == "private":
         css = ""
-    return frame(p, width, 54, label, "Project links", body, css, panel=False)
+    return width, 54, body, css
+
+
+def sprite(p: c.Palette, parts: dict[str, tuple[int, int, str, str]]) -> str:
+    """Share one HTTP response across separately linked README images via SVG views."""
+    y = 0
+    body = []
+    styles = {".compact{display:none}": None}
+    for key, (width, height, content, css) in parts.items():
+        body.append(f'<view id="{key}" viewBox="0 {y} {width} {height}"/>')
+        # Clip each part so the card backgrounds never spill into neighboring views.
+        body.append(f'<svg class="{key}" y="{y}" width="{width}" height="{height}" overflow="hidden">{content}</svg>')
+        styles[css] = None
+        y += height
+    return frame(p, max(part[0] for part in parts.values()), y, c.LABELS["projects"],
+                 ", ".join(parts), "\n".join(body), "".join(styles), panel=False, responsive=True)
 
 
 def render(root: Path) -> dict[str, str]:
@@ -119,11 +135,12 @@ def render(root: Path) -> dict[str, str]:
             for selected in (False, True):
                 key = stem + ("-active" if selected else "")
                 parts[key] = pill(p, label, percent * 10, selected)
-        for project, accent in zip(c.PROJECTS, p.art, strict=True):
-            png = (root / DIRECTORY / f"{project.stem}-app.png").read_bytes()
-            parts[project.stem] = card(p, project, accent, png)
         for key in FOOTER:
             parts[key] = action(p, key)
-        for key, svg in parts.items():
-            assets[f"{DIRECTORY}/{key}{suffix}.svg"] = svg
+        assets[f"{DIRECTORY}/controls{suffix}.svg"] = sprite(p, parts)
+        cards = {}
+        for project, accent in zip(c.PROJECTS, p.art, strict=True):
+            webp = (root / DIRECTORY / f"{project.stem}-app.webp").read_bytes()
+            cards[project.stem] = card(p, project, accent, webp)
+        assets[f"{DIRECTORY}/cards{suffix}.svg"] = sprite(p, cards)
     return assets

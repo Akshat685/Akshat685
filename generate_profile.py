@@ -1,6 +1,7 @@
 """Generate the redesigned GitHub profile SVGs, README and offline preview."""
 
 import argparse
+from datetime import date
 import re
 from pathlib import Path
 from xml.etree import ElementTree
@@ -15,16 +16,16 @@ ROOT = Path(__file__).resolve().parent
 
 
 def load_media_bytes() -> dict[str, bytes]:
-    """Read committed 3D GIFs and project artwork for content hashing."""
+    """Read the inline WebP animations and shared project sheets for content hashing."""
     media = {}
     media_dir = ROOT / "assets" / "3d"
     if media_dir.exists():
-        for path in sorted(media_dir.glob("*.gif")):
+        for path in sorted(media_dir.glob("*.webp")):
             rel = path.relative_to(ROOT).as_posix()
             media[rel] = path.read_bytes()
     proj_dir = ROOT / "assets" / "projects"
     if proj_dir.exists():
-        for path in sorted(proj_dir.glob("*.svg")):
+        for path in sorted([*proj_dir.glob("cards*.svg"), *proj_dir.glob("controls*.svg")]):
             rel = path.relative_to(ROOT).as_posix()
             media[rel] = path.read_bytes()
     return media
@@ -37,9 +38,15 @@ def _build_city_hit_overlay(svg_text: str) -> str:
         svg_text,
         re.DOTALL,
     )
-    if not towers:
-        return ""
     hits = []
+    for x, y, stamp in re.findall(r'<use href="#idle" x="([\d.]+)" y="([\d.]+)" data-date="([^"]+)"/>', svg_text):
+        day = date.fromisoformat(stamp)
+        hits.append(
+            f'<rect class="city-hit" x="{float(x)-4.2:.1f}" y="{float(y)-4.2:.1f}" width="8.4" height="6.4" '
+            f'fill="transparent" data-label="{day:%a, %b} {day.day}, {day.year} · 0 contributions"/>'
+        )
+    if not towers and not hits:
+        return ""
     for dt, cnt, title, inner in towers:
         coords = [(float(x), float(y)) for x, y in re.findall(r"(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)", inner)]
         if not coords:
@@ -74,14 +81,6 @@ def preview(files: dict[str, str], media_bytes: dict[str, bytes]) -> str:
         f"https://raw.githubusercontent.com/{config.USER}/{config.USER}/refs/heads/main/assets/3d/",
         "../assets/3d/",
     )
-    # Strip external view counter & replace external snake with clean note during local preview
-    content = re.sub(r"<picture>[^\n]*komarev\.com[^\n]*</picture>", "", content)
-    content = re.sub(
-        r"<picture>[^\n]*github-snake[^\n]*</picture>",
-        f'<p><em>Contribution snake is published by GitHub Actions on the <code>output</code> branch: '
-        f'<a href="https://raw.githubusercontent.com/{config.USER}/{config.USER}/output/github-snake-dark.svg">view snake SVG</a>.</em></p>',
-        content,
-    )
     # Attach interactive hover overlay directly over the Contribution City image (README stays GitHub-safe!)
     overlay = _build_city_hit_overlay(files.get("contributions.svg", ""))
     if overlay:
@@ -93,9 +92,8 @@ def preview(files: dict[str, str], media_bytes: dict[str, bytes]) -> str:
         )
     # Replace width="..." with explicit intrinsic width & height in preview HTML so CLS -> 0!
     dims = {
-        "hero-3d-light.gif": (720, 336),
-        "hero-3d-light-static.png": (840, 392),
-        "id-card-3d-light.gif": (300, 313),
+        "hero-3d-light.webp": (720, 336),
+        "id-card-3d-light.webp": (300, 313),
         "editor-light.svg": (400, 392),
         "stack-light.svg": (660, 304),
         "stats-light.svg": (400, 258),

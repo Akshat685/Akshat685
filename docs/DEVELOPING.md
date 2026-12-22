@@ -2,7 +2,7 @@
 
 Two isolated experiences share the **Obsidian Precision / Alabaster Precision** design system documented in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md):
 
-1. **Experience A — GitHub Profile** (`README.md`, 14 generated SVGs, `assets/3d/` pre-rendered Three.js GIFs & static PNGs) — zero third-party Python dependencies.
+1. **Experience A — GitHub Profile** (`README.md`, generated SVGs, animated WebP banners and static PNGs) uses the Python standard library.
 2. **Experience B — Interactive 3D Portfolio** (`portfolio/`) — standalone React + Vite + TypeScript + Three.js application reusing the `studio/scenes/` WebGL geometry.
 
 ---
@@ -52,10 +52,11 @@ npm --prefix studio install
 $env:NODE_PATH = "$env:USERPROFILE\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\node_modules"
 node studio/render.mjs                         # render all 16 dark & light 3D scenes
 node studio/render.mjs hero-3d id-card-3d      # render a subset by name
+node studio/optimize-profile.mjs               # encode the banner, ID card and project screenshots
 python generate_profile.py --offline           # update SHA-256 content-versioned README URLs
 ```
 
-Outputs are saved cleanly into `assets/3d/` as optimized looping `.gif` files plus crisp `-static.png` reduced-motion fallbacks.
+The optimizer reads the original banner and ID card frames in `studio/frames/` and the `*-app.png` screenshots in `assets/projects/`. Commit the resulting WebP files and regenerated SVGs. The daily refresh uses those files without running FFmpeg. Project cards and controls share two SVG files per theme. Project GIFs, the contribution snake and static banner open on demand.
 
 ---
 

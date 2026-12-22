@@ -536,6 +536,16 @@ def contribution_city(p: Palette, data: Snapshot) -> str:
     # Back-to-front draw order: increasing row (0..6), increasing col (0..51)
     towers = []
     buildings = []
+    # Empty tiles share a single three-face shape. Keep their positions and
+    # dates for the local preview without serializing hundreds of polygons.
+    idle = p.city[0]
+    body.append(
+        '<defs><g id="idle">'
+        f'<path fill="{_shade_hex(idle, .72)}" d="M-4.2 -2L0 .2V2.2L-4.2 0Z"/>'
+        f'<path fill="{_shade_hex(idle, .54)}" d="M4.2 -2L0 .2V2.2L4.2 0Z"/>'
+        f'<path fill="{idle}" d="M0 -4.2L4.2 -2L0 .2L-4.2 -2Z"/>'
+        '</g></defs>'
+    )
     for row in range(7):
         for col in range(-1 if row == 6 else 0, 52):
             idx = col * 7 + row + 1
@@ -545,17 +555,20 @@ def contribution_city(p: Palette, data: Snapshot) -> str:
             unit = "contribution" if val == 1 else "contributions"
             bx = centers.get(idx, ox + col * col_x + row * row_x)
             by = oy + (bx - ox - row * row_x) * col_y / col_x + row * row_y
-            th = 2.0 if val == 0 else min(by - 81, 5.0 + (val / peak) ** 0.78 * 48.0)
+            if val == 0:
+                towers.append(f'<use href="#idle" x="{bx:.1f}" y="{by:.1f}" data-date="{day_dt}"/>')
+                continue
+            th = min(by - 81, 5.0 + (val / peak) ** 0.78 * 48.0)
             top_c = color_for(val)
             left_c = _shade_hex(top_c, 0.72)
             right_c = _shade_hex(top_c, 0.54)
-            wx = min(4.2, gap * .40) if val else 4.2
+            wx = min(4.2, gap * .40)
             wy = 2.2
             tx0, ty0 = bx, by - th
             top_pts = f"{tx0:.1f},{ty0 - wy:.1f} {tx0 + wx:.1f},{ty0:.1f} {tx0:.1f},{ty0 + wy:.1f} {tx0 - wx:.1f},{ty0:.1f}"
             left_pts = f"{tx0 - wx:.1f},{ty0:.1f} {tx0:.1f},{ty0 + wy:.1f} {bx:.1f},{by + wy:.1f} {bx - wx:.1f},{by:.1f}"
             right_pts = f"{tx0 + wx:.1f},{ty0:.1f} {tx0:.1f},{ty0 + wy:.1f} {bx:.1f},{by + wy:.1f} {bx + wx:.1f},{by:.1f}"
-            (buildings if val else towers).append(
+            buildings.append(
                 f'<g class="tower" data-date="{day_dt.isoformat()}" data-count="{val}">'
                 f"<title>{day_label} · {val} {unit}</title>"
                 f'<polygon points="{left_pts}" fill="{left_c}"/>'
@@ -565,20 +578,6 @@ def contribution_city(p: Palette, data: Snapshot) -> str:
             )
 
     body.append(f'<g>{"".join(towers + buildings)}</g>')
-
-    # Subtle ambient sheen beam sweeping left -> right across skyline (pointer-events: none so hover hits towers!)
-    body.append(
-        '<defs><linearGradient id="sweep" x1="0" x2="1">'
-        '<stop offset="0" stop-color="#fff" stop-opacity="0"/>'
-        '<stop offset=".5" stop-color="#fff" stop-opacity=".14"/>'
-        '<stop offset="1" stop-color="#fff" stop-opacity="0"/>'
-        "</linearGradient>"
-        '<clipPath id="cityclip"><rect x="24" y="76" width="612" height="162"/></clipPath></defs>'
-        '<g class="motion" clip-path="url(#cityclip)" pointer-events="none">'
-        '<rect x="-120" y="76" width="110" height="162" fill="url(#sweep)">'
-        '<animate attributeName="x" values="-120;680" dur="9s" repeatCount="indefinite"/>'
-        "</rect></g>"
-    )
 
     # Subtle month markers along the front-bottom edge of the isometric city plinth (always visible on GitHub!)
     month_labels = []
