@@ -134,6 +134,38 @@ class ReadmeImages(HTMLParser):
 
 
 class GraphicsTests(unittest.TestCase):
+    def test_city_hover_dates_match_calendar_and_tower_positions(self):
+        calendar = gh.snapshot(True, gh.CALENDAR, calendar=True)[0]
+        end = date.fromisoformat(calendar["end"])
+        active = {
+            end - timedelta(days=i): n
+            for i, n in enumerate(reversed(calendar["days"])) if n
+        }
+        files = {
+            f"contributions{suffix}.svg": artwork.contribution_city(palette, calendar)
+            for suffix, palette in (("", c.DARK), ("-light", c.LIGHT))
+        }
+        chart = profile_readme.city_chart(files)
+        images = ReadmeImages()
+        images.feed(chart)
+        targets = {i["src"].split("#day-")[-1]: i for i in images.images if "#day-" in i["src"]}
+        self.assertEqual(set(targets), {d.isoformat() for d in active})
+        for day, count in active.items():
+            label = f"{day:%a, %b} {day.day}, {day.year} · {count} contribution"
+            self.assertEqual(targets[str(day)]["title"], label + ("s" if count != 1 else ""))
+            self.assertIn(f"from={day}&amp;to={day}", chart)
+        for svg in files.values():
+            root = ET.fromstring(svg)
+            views = {v.get("id"): list(map(float, v.get("viewBox").split())) for v in root.findall(NS + "view")}
+            for tower in root.iter(NS + "g"):
+                if tower.get("data-date") not in targets:
+                    continue
+                x, y, w, h = views["day-" + tower.get("data-date")]
+                for face in tower.findall(NS + "polygon"):
+                    for point in face.get("points").split():
+                        px, py = map(float, point.split(","))
+                        self.assertTrue(x <= px <= x + w and y <= py <= y + h)
+
     def test_contrast_wcag_aa(self):
         for p in c.THEMES.values():
             for fg in (

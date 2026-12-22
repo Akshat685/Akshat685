@@ -74,6 +74,7 @@ def frame(
     css: str = "",
     *,
     panel: bool = True,
+    responsive: bool = False,
 ) -> str:
     colors = "".join(
         f".{k}{{fill:{v}}}" for k, v in vars(p).items() if isinstance(v, str)
@@ -84,8 +85,9 @@ def frame(
         if panel
         else ""
     )
+    dimensions = "" if responsive else f'width="{w}" height="{h}" '
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" '
+        f'<svg xmlns="http://www.w3.org/2000/svg" {dimensions}'
         f'viewBox="0 0 {w} {h}" role="img" aria-labelledby="title desc">\n'
         f'<title id="title">{clean(title)}</title><desc id="desc">{clean(desc)}</desc>\n'
         f"<style>text{{font-family:{c.SANS}}}.mono{{font-family:{c.MONO}}}{colors}\n"
@@ -410,6 +412,28 @@ def languages_card(p: Palette, data: Snapshot) -> str:
     return frame(p, w, h, c.LABELS["langs"], ", ".join(details), "".join(body))
 
 
+def _city_columns(projected: dict[int, float]) -> tuple[dict[int, float], float]:
+    """Keep active towers in separate hover columns, close to their projected positions."""
+    order = sorted(projected, key=projected.get)
+    gap = min(11.0, 546 / max(1, len(order)))
+    # Pack from both sides and average to avoid pushing a cluster in one direction.
+    left, right = {}, {}
+    edge = 48.0
+    for i in order:
+        left[i] = max(edge, projected[i])
+        edge = left[i] + gap
+    edge = 594.0
+    for i in reversed(order):
+        right[i] = min(edge, projected[i])
+        edge = right[i] - gap
+    centers = {}
+    for rank, i in enumerate(order):
+        lo = 48 + rank * gap
+        hi = 594 - (len(order) - 1 - rank) * gap
+        centers[i] = round(max(lo, min(hi, (left[i] + right[i]) / 2)), 2)
+    return centers, gap
+
+
 def contribution_city(p: Palette, data: Snapshot) -> str:
     """True real-data 365-day isometric contribution skyline (zero fabricated buildings)."""
     w, h = c.WIDE, c.CITY_H
@@ -424,18 +448,16 @@ def contribution_city(p: Palette, data: Snapshot) -> str:
         )
 
     days: list[int] = data.get("days") or ([0] * (365 - len(data["daily"])) + data["daily"])
-    peak = max(days) or 1
+    peak = max(days)
     end_date = date.fromisoformat(data["end"])
 
     # Locate exact Peak day & Latest active day for always-visible GitHub date labels (no hover needed!)
-    slice_364 = days[-364:] if len(days) >= 364 else ([0] * (364 - len(days)) + days)
-    peak_idx = max(range(len(slice_364)), key=lambda i: slice_364[i])
-    peak_dt = end_date - timedelta(days=363 - peak_idx)
-    peak_val = slice_364[peak_idx]
-    active_indices = [i for i, v in enumerate(slice_364) if v > 0]
-    latest_idx = active_indices[-1] if active_indices else len(slice_364) - 1
-    latest_dt = end_date - timedelta(days=363 - latest_idx)
-    latest_val = slice_364[latest_idx]
+    start_date = end_date - timedelta(days=len(days) - 1)
+    peak_dt = start_date + timedelta(days=days.index(peak))
+    active_indices = [i for i, v in enumerate(days) if v > 0]
+    latest_idx = active_indices[-1] if active_indices else len(days) - 1
+    latest_dt = start_date + timedelta(days=latest_idx)
+    latest_val = days[latest_idx]
 
     # Header KPI row (including exact dates right under Peak & Latest!)
     kpis = [
@@ -462,21 +484,30 @@ def contribution_city(p: Palette, data: Snapshot) -> str:
         body.append(text(kx, 66, sub, 10.5, "muted", 400, mono=True))
     body.append(f'<path d="M24 76H{w - 24}" stroke="{p.border}"/>')
 
-    # Render genuine 52x7 isometric architectural towers back-to-front (painter's algorithm!)
-    # Tile size tuned so all 52 weeks x 7 days fit centered with breathing margin.
-    # Iso projection: px = originX + (col - row) * dx, py = originY + (col + row) * dy
-    dx = 5.4
-    dy = 3.0
-    origin_x = 310.0
-    origin_y = 92.0
-    # Wait: 52 * dx = 280.8, 7 * dx = 37.8 -> spans x roughly [270..590] if straight.
-    # Flip direction slightly for dramatic wide panoramic skyline filling 612px width:
-    # Let col advance right-down (+9.8, +2.0) and row advance left-down (-5.8, +4.8) — wide architectural plinth!
+    # The last 364 days fill 52 weeks. The oldest day precedes the first full week.
     col_x, col_y = 9.75, 1.52
     row_x, row_y = -11.4, 7.6
     # Center the 52x7 grid comfortably inside [30..630] x [120..240]
     ox = 116.0
     oy = 98.0
+
+    centers, gap = _city_columns({
+        i: ox + ((i - 1) // 7) * col_x + ((i - 1) % 7) * row_x
+        for i in active_indices
+    })
+    # Each named SVG view is an independently hoverable image in the README.
+    # Keep the labels and metrics intact above and below the sliced skyline.
+    views = ['<view id="metrics" viewBox="0 0 660 78"/>']
+    cursor = 0
+    for idx, x in centers.items():
+        if x - gap / 2 > cursor + .05:
+            views.append(f'<view id="space-{idx}" viewBox="{cursor:.3f} 78 {x - gap / 2 - cursor:.3f} 160"/>')
+        dt = start_date + timedelta(days=idx)
+        views.append(f'<view id="day-{dt}" viewBox="{x - gap / 2:.3f} 78 {gap:.3f} 160"/>')
+        cursor = x + gap / 2
+    views.append(f'<view id="edge" viewBox="{cursor:.3f} 78 {w - cursor:.3f} 160"/>')
+    views.append('<view id="legend" viewBox="0 238 660 28"/>')
+    body.extend(views)
 
     def color_for(count: int) -> str:
         if count == 0:
@@ -504,27 +535,27 @@ def contribution_city(p: Palette, data: Snapshot) -> str:
 
     # Back-to-front draw order: increasing row (0..6), increasing col (0..51)
     towers = []
-    # Map the 365 days into 52 full weeks (last 364 days, aligned ending at end_date at col 51 row 6)
+    buildings = []
     for row in range(7):
-        for col in range(52):
-            idx = col * 7 + row
-            val = slice_364[idx]
-            day_dt = end_date - timedelta(days=363 - idx)
+        for col in range(-1 if row == 6 else 0, 52):
+            idx = col * 7 + row + 1
+            val = days[idx]
+            day_dt = start_date + timedelta(days=idx)
             day_label = f"{day_dt.strftime('%a, %b')} {day_dt.day}, {day_dt.year}"
             unit = "contribution" if val == 1 else "contributions"
-            bx = ox + col * col_x + row * row_x
-            by = oy + col * col_y + row * row_y
-            th = 2.0 if val == 0 else (5.0 + (val / peak) ** 0.78 * 48.0)
+            bx = centers.get(idx, ox + col * col_x + row * row_x)
+            by = oy + (bx - ox - row * row_x) * col_y / col_x + row * row_y
+            th = 2.0 if val == 0 else min(by - 81, 5.0 + (val / peak) ** 0.78 * 48.0)
             top_c = color_for(val)
             left_c = _shade_hex(top_c, 0.72)
             right_c = _shade_hex(top_c, 0.54)
-            wx = 4.2
+            wx = min(4.2, gap * .40) if val else 4.2
             wy = 2.2
             tx0, ty0 = bx, by - th
             top_pts = f"{tx0:.1f},{ty0 - wy:.1f} {tx0 + wx:.1f},{ty0:.1f} {tx0:.1f},{ty0 + wy:.1f} {tx0 - wx:.1f},{ty0:.1f}"
             left_pts = f"{tx0 - wx:.1f},{ty0:.1f} {tx0:.1f},{ty0 + wy:.1f} {bx:.1f},{by + wy:.1f} {bx - wx:.1f},{by:.1f}"
             right_pts = f"{tx0 + wx:.1f},{ty0:.1f} {tx0:.1f},{ty0 + wy:.1f} {bx:.1f},{by + wy:.1f} {bx + wx:.1f},{by:.1f}"
-            towers.append(
+            (buildings if val else towers).append(
                 f'<g class="tower" data-date="{day_dt.isoformat()}" data-count="{val}">'
                 f"<title>{day_label} · {val} {unit}</title>"
                 f'<polygon points="{left_pts}" fill="{left_c}"/>'
@@ -533,7 +564,7 @@ def contribution_city(p: Palette, data: Snapshot) -> str:
                 f"</g>"
             )
 
-    body.append(f'<g>{"".join(towers)}</g>')
+    body.append(f'<g>{"".join(towers + buildings)}</g>')
 
     # Subtle ambient sheen beam sweeping left -> right across skyline (pointer-events: none so hover hits towers!)
     body.append(
@@ -570,7 +601,7 @@ def contribution_city(p: Palette, data: Snapshot) -> str:
         text(
             24,
             254,
-            f"Peak: {peak_dt.strftime('%b %d, %Y')} ({peak_val}) · Latest: {latest_dt.strftime('%b %d')} ({latest_val})",
+            f"Peak: {peak_dt.strftime('%b %d, %Y')} ({peak}) · Latest: {latest_dt.strftime('%b %d')} ({latest_val})",
             11.5,
             "muted",
             mono=True,
@@ -589,7 +620,7 @@ def contribution_city(p: Palette, data: Snapshot) -> str:
         f'ending {end_date.isoformat()}'
     )
     city_css = f".tower{{cursor:pointer}}.tower:hover polygon{{filter:brightness(1.28);stroke:{p.accent};stroke-width:.45}}"
-    return frame(p, w, h, c.LABELS["contributions"], desc, "".join(body), css=city_css)
+    return frame(p, w, h, c.LABELS["contributions"], desc, "".join(body), css=city_css, responsive=True)
 
 
 def trophies(p: Palette, data: Snapshot) -> str:

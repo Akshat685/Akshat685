@@ -9,7 +9,7 @@ import artwork
 import config
 import project_cards
 from github_data import CALENDAR, snapshot
-from profile_readme import PROJECT_PAGES, asset_url, project_section, readme
+from profile_readme import PROJECT_PAGES, asset_url, city_chart, project_section, readme
 
 ROOT = Path(__file__).resolve().parent
 
@@ -62,7 +62,8 @@ def _build_city_hit_overlay(svg_text: str) -> str:
 
 def preview(files: dict[str, str], media_bytes: dict[str, bytes]) -> str:
     """Produce a 100% offline local preview mirroring exact README markup."""
-    content = files["README.md"]
+    # The local preview can overlay the full image with JavaScript hit targets.
+    content = files["README.md"].replace(city_chart(files), city_chart(files, preview=True))
     for name, svg in files.items():
         if name.endswith(".svg"):
             content = content.replace(asset_url(name, svg), f"../{name}")

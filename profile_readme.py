@@ -32,13 +32,14 @@ VERSIONED_3D = {
 }
 
 
-def picture(dark: str, light: str, alt: str, width: str = "100%", *, top: bool = False) -> str:
+def picture(dark: str, light: str, alt: str, width: str = "100%", *, top: bool = False, tooltip: str = "") -> str:
     """Emit explicit dark/light sources with light fallback."""
     align = ' align="top"' if top else ""
+    title = f' title="{escape(tooltip)}"' if tooltip else ""
     return (
         f'<picture><source media="(prefers-color-scheme: dark)" srcset="{escape(dark)}">'
         f'<source media="(prefers-color-scheme: light)" srcset="{escape(light)}">'
-        f'<img src="{escape(light)}" width="{width}"{align} alt="{escape(alt)}"></picture>'
+        f'<img src="{escape(light)}" width="{width}"{align}{title} alt="{escape(alt)}"></picture>'
     )
 
 
@@ -96,6 +97,31 @@ def project_section(media: dict[str, bytes], category: str = "All") -> str:
             actions.append(graphic("preview", f"{project.name} 3D preview", widths["preview"], animation))
         rows.append(f'<p align="center">{"".join(cards)}<br>{"".join(actions)}</p>')
     return "\n\n".join(rows)
+
+
+def city_chart(files: dict[str, str], *, preview: bool = False) -> str:
+    """Give each active tower an HTML title because SVG tooltips cannot cross an img boundary."""
+    dark, light = (asset_url(f, files[f]) for f in ("contributions.svg", "contributions-light.svg"))
+    root = ElementTree.fromstring(files["contributions.svg"])
+    ns = "{http://www.w3.org/2000/svg}"
+    desc = root.findtext(ns + "desc")
+    views = root.findall(ns + "view")
+    if preview or not views:
+        return '<div align="center">\n' + picture(dark, light, desc, "762") + '\n</div>'
+    titles = {g.get("data-date"): g.findtext(ns + "title") for g in root.iter(ns + "g") if g.get("data-date")}
+    rows = [[], [], []]
+    for view in views:
+        key = view.get("id")
+        width = float(view.get("viewBox").split()[2]) * 90 / c.WIDE
+        day = key.removeprefix("day-")
+        title = titles.get(day, "")
+        alt = title or {"metrics": desc, "legend": "Contribution intensity", "edge": "City edge"}.get(key, "City grid")
+        img = picture(f"{dark}#{key}", f"{light}#{key}", alt, f"{width:.5f}%", top=True, tooltip=title)
+        if title:
+            url = f"{PROFILE}?tab=overview&amp;from={day}&amp;to={day}#contribution-activity"
+            img = f'<a href="{url}" title="{escape(title)}">{img}</a>'
+        rows[0 if key == "metrics" else 2 if key == "legend" else 1].append(img)
+    return '<p align="center">' + "<br>\n".join("".join(row) for row in rows) + "</p>"
 
 
 def readme(files: dict[str, str], media_bytes: dict[str, bytes] | None = None) -> str:
@@ -174,7 +200,7 @@ def readme(files: dict[str, str], media_bytes: dict[str, bytes] | None = None) -
         ),
         # 07. Contribution City (True 365-day Isometric Skyline) + Snake
         f"<h2>{c.LABELS['contributions']}</h2>",
-        center(svg_pic("contributions", description("contributions"), "762")),
+        city_chart(files),
         (
             "<details>\n<summary>Contribution snake &amp; static hero</summary>\n\n"
             + picture(snake + "-dark.svg", snake + ".svg", c.LABELS["snake"])
