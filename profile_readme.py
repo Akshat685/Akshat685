@@ -6,13 +6,13 @@ from urllib.parse import urlencode
 from xml.etree import ElementTree
 
 import config as c
+import project_cards
 
 RAW = f"https://raw.githubusercontent.com/{c.USER}/{c.USER}/refs/heads/main/"
 PROFILE = f"https://github.com/{c.USER}"
 PROJECT_PAGES = {
-    "AI & Search": "docs/projects-ai-search.md",
-    "Full Stack": "docs/projects-full-stack.md",
-    "3D & Tools": "docs/projects-3d-tools.md",
+    label: f"docs/projects-{stem}.md"
+    for label, (stem, _) in project_cards.FILTERS.items() if label != "All"
 }
 
 VERSIONED_SVGS = {
@@ -32,12 +32,13 @@ VERSIONED_3D = {
 }
 
 
-def picture(dark: str, light: str, alt: str, width: str = "100%") -> str:
+def picture(dark: str, light: str, alt: str, width: str = "100%", *, top: bool = False) -> str:
     """Emit explicit dark/light sources with light fallback."""
+    align = ' align="top"' if top else ""
     return (
         f'<picture><source media="(prefers-color-scheme: dark)" srcset="{escape(dark)}">'
         f'<source media="(prefers-color-scheme: light)" srcset="{escape(light)}">'
-        f'<img src="{escape(light)}" width="{width}" alt="{escape(alt)}"></picture>'
+        f'<img src="{escape(light)}" width="{width}"{align} alt="{escape(alt)}"></picture>'
     )
 
 
@@ -63,49 +64,38 @@ def project_section(media: dict[str, bytes], category: str = "All") -> str:
         "All": f"{PROFILE}#featured-projects",
         **{label: f"{PROFILE}/{c.USER}/blob/main/{path}" for label, path in PROJECT_PAGES.items()},
     }
-    tabs = []
-    for label, url in destinations.items():
-        text = f"<code>{escape(label)}</code>"
-        tabs.append(f"<strong>{text}</strong>" if label == category else f'<a href="{url}">{text}</a>')
 
-    cards = []
-    for project in c.PROJECTS:
-        if category != "All" and project.category != category:
-            continue
-        path = f"assets/projects/{project.stem}-app.png"
-        src = asset_url(path, media[path]) if path in media else RAW + path
-        name = escape(project.name)
-        img = f'<img src="{src}" width="100%" alt="{name} application screenshot">'
-        actions = []
-        if project.slug:
-            actions.append(f'<a href="{PROFILE}/{project.slug}">Repo</a>')
-        if project.demo:
-            demo = escape(project.demo)
-            img = f'<a href="{demo}">{img}</a>'
-            name += f' <a href="{demo}" title="Open {name}">↗&#xfe0e;</a>'
-            actions.append(f'<a href="{demo}">Live</a>')
-        if not actions:
-            actions.append("<em>Private / in progress</em>")
-        actions.append(f'<a href="{RAW}assets/3d/{project.diorama}.gif">3D&nbsp;preview</a>')
-        tags = " ".join(f"<code>{escape(tag)}</code>" for tag in project.tech)
-        cards.append(
-            f'{img}<p><strong>{name}</strong><br><sub>{escape(project.summary)}</sub></p>'
-            f'<p>{tags}<br><br><sup>{" &nbsp; ".join(actions)}</sup></p>'
-        )
+    def graphic(key: str, label: str, percent: int, link: str = "") -> str:
+        def source(suffix: str) -> str:
+            path = f"{project_cards.DIRECTORY}/{key}{suffix}.svg"
+            return asset_url(path, media[path]) if path in media else RAW + path
 
-    rows = []
-    for i in range(0, len(cards), 2):
-        pair = cards[i:i + 2]
-        size = 'width="50%"' if len(pair) == 2 else 'colspan="2"'
-        cells = [f'<td {size} valign="top">{card}</td>' for card in pair]
-        rows.append("<tr>\n" + "\n".join(cells) + "\n</tr>")
-    return "\n\n".join([
-        "<p><sub><samp>03 / SELECTED WORK</samp></sub></p>",
-        f"<h2>{c.LABELS['projects']}</h2>",
-        "<p>Open a screenshot to try the live app, or explore its 3D preview.</p>",
-        '<p>' + " &nbsp; ".join(tabs) + '</p>',
-        "<table>\n" + "\n".join(rows) + "\n</table>",
-    ])
+        img = picture(source(""), source("-light"), label, f"{percent}%", top=True)
+        return f'<a href="{escape(link)}">{img}</a>' if link else img
+
+    # Adjacent images must have no whitespace between them to fit exactly 100%.
+    header = graphic("heading", "03 / Selected work · Featured Projects", 60, "#featured-projects")
+    for label, (stem, width) in project_cards.FILTERS.items():
+        selected = label == category
+        header += graphic(stem + ("-active" if selected else ""), label, width, destinations[label])
+
+    rows = ['<a name="featured-projects"></a>', f'<p align="center">{header}</p>']
+    projects = [p for p in c.PROJECTS if category in ("All", p.category)]
+    for i in range(0, len(projects), 2):
+        cards, actions = [], []
+        for project in projects[i:i + 2]:
+            animation = f"{RAW}assets/3d/{project.diorama}.gif"
+            alt = f"{project.name} — {project.summary} ({', '.join(project.tech)})"
+            cards.append(graphic(project.stem, alt, 50, project.demo or animation))
+            widths = project_cards.FOOTER
+            if project.slug and project.demo:
+                actions.append(graphic("repo", f"{project.name} repo", widths["repo"], f"{PROFILE}/{project.slug}"))
+                actions.append(graphic("live", f"{project.name} live", widths["live"], project.demo))
+            else:
+                actions.append(graphic("private", "Private / in progress", widths["private"]))
+            actions.append(graphic("preview", f"{project.name} 3D preview", widths["preview"], animation))
+        rows.append(f'<p align="center">{"".join(cards)}<br>{"".join(actions)}</p>')
+    return "\n\n".join(rows)
 
 
 def readme(files: dict[str, str], media_bytes: dict[str, bytes] | None = None) -> str:
@@ -170,7 +160,7 @@ def readme(files: dict[str, str], media_bytes: dict[str, bytes] | None = None) -
         # 04. Technology Ecosystem (Layered Architecture Diagram)
         f"<h2>{c.LABELS['badges']}</h2>",
         center(svg_pic("stack", description("stack"), "762")),
-        # 05. Featured Projects (Self-contained cards in GitHub-native 2-column table)
+        # 05. Featured Projects
         project_section(media),
         # 06. GitHub Analytics (Radial Rings + Language Donut)
         f"<h2>{c.LABELS['overview']}</h2>",

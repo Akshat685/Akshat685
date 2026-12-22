@@ -16,6 +16,7 @@ import config as c
 import generate_profile
 import github_data as gh
 import profile_readme
+import project_cards
 
 ROOT = Path(__file__).resolve().parents[1]
 NS = "{http://www.w3.org/2000/svg}"
@@ -182,13 +183,12 @@ class GraphicsTests(unittest.TestCase):
         self.assertEqual(markup, profile_readme.readme(files, media))
         images = ReadmeImages()
         images.feed(markup)
-        themed = [img for img in images.images if not img["src"].split("?")[0].endswith("-app.png")]
-        self.assertEqual(len(themed) * 2, len(images.sources))
+        self.assertEqual(len(images.images) * 2, len(images.sources))
         self.assertTrue(all(i.get("alt") for i in images.images))
         for i, src in enumerate(images.sources):
             self.assertIn("light" if i % 2 else "dark", src["media"])
             if i % 2:
-                self.assertEqual(src["srcset"], themed[i // 2]["src"])
+                self.assertEqual(src["srcset"], images.images[i // 2]["src"])
         self.assertIn(" ".join(c.NAME), markup)
         self.assertIn("mailto:" + c.EMAIL, markup)
         self.assertIn(c.LINKEDIN, markup)
@@ -201,6 +201,15 @@ class GraphicsTests(unittest.TestCase):
             if project.demo:
                 self.assertIn(f'href="{project.demo}"', markup)
 
+    def test_project_graphics(self):
+        for path, svg in project_cards.render(ROOT).items():
+            self.assertEqual((ROOT / path).read_text(encoding="utf-8"), svg, path)
+            root = ET.fromstring(svg)
+            self.assertTrue(root.findtext(NS + "title"))
+            self.assertNotRegex(svg, r"@import|<script|foreignObject|href=.https?:")
+            for image in root.iter(NS + "image"):
+                self.assertTrue(image.get("href").startswith("data:image/png;base64,"))
+
     def test_project_cards_and_category_pages(self):
         media = generate_profile.load_media_bytes()
         pages = profile_readme.PROJECT_PAGES
@@ -209,20 +218,26 @@ class GraphicsTests(unittest.TestCase):
             section = profile_readme.project_section(media, category)
             saved = (ROOT / path).read_text(encoding="utf-8")
             self.assertIn(section, saved)
+            self.assertNotIn("<table", section)
+            for row in re.findall(r'<p align="center">(.*?)</p>', section):
+                widths = [sum(map(int, re.findall(r'width="(\d+)%"', line))) for line in row.split("<br>")]
+                self.assertIn(widths, ([100], [100, 100], [50, 50]))
             for label, target in pages.items():
-                self.assertEqual(target in section, label != category)
+                self.assertIn(target, section)
+                active = project_cards.FILTERS[label][0] + "-active.svg"
+                self.assertEqual(active in section, label == category)
             for project in c.PROJECTS:
-                image = f"assets/projects/{project.stem}-app.png"
+                image = f"assets/projects/{project.stem}.svg"
                 self.assertIn(image, media)
                 if category not in ("All", project.category):
                     self.assertNotIn(image, section)
                     continue
-                self.assertEqual(section.count(image), 1)
+                self.assertEqual(section.count(profile_readme.asset_url(image, media[image])), 1)
                 self.assertIn(f"/{project.diorama}.gif", section)
                 for tag in project.tech:
-                    self.assertIn(f"<code>{tag}</code>", section)
+                    self.assertIn(tag, section)
                 if project.demo:
-                    self.assertIn(f'<a href="{project.demo}"><img', section)
+                    self.assertEqual(section.count(f'<a href="{project.demo}"><picture>'), 2)
                 else:
                     self.assertIn("Private / in progress", section)
 

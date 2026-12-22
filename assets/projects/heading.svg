@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="132" viewBox="0 0 600 132" role="img" aria-labelledby="title desc">
+<title id="title">Featured Projects</title><desc id="desc">Selected work</desc>
+<style>text{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif}.mono{font-family:'JetBrains Mono',Consolas,'Liberation Mono','Courier New',monospace}.background{fill:#0d1117}.surface{fill:#11161f}.surface_elevated{fill:#171f2c}.border{fill:#263140}.text{fill:#f0f4fa}.muted{fill:#a4b3c6}.accent{fill:#69aeff}.secondary{fill:#4fd4e8}.success{fill:#5fd1a5}.warning{fill:#ebb47a}.titanium{fill:#c8d2df}
+.still{display:none}@media(max-width:340px){.wide{display:none}.mono{font-size:23px}.text{font-size:54px;transform:translateY(37px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}.motion{display:none}.still{display:inline}}</style>
+
+<text x="8.0" y="19.0" font-size="12" class="accent mono" font-weight="500">03 / SELECTED WORK</text><text x="8.0" y="65.0" font-size="32" class="text" font-weight="600" letter-spacing="-1">Featured Projects</text><g class="wide"><text x="8.0" y="95.0" font-size="14" class="muted">Select a screenshot to try the app, or use the links below</text><text x="8.0" y="116.0" font-size="14" class="muted">to explore the code and 3D preview.</text></g>
+</svg>

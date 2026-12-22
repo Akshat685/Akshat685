@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="60" height="132" viewBox="0 0 60 132" role="img" aria-labelledby="title desc">
+<title id="title">All</title><desc id="desc">Project category</desc>
+<style>text{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif}.mono{font-family:'JetBrains Mono',Consolas,'Liberation Mono','Courier New',monospace}.background{fill:#0d1117}.surface{fill:#11161f}.surface_elevated{fill:#171f2c}.border{fill:#263140}.text{fill:#f0f4fa}.muted{fill:#a4b3c6}.accent{fill:#69aeff}.secondary{fill:#4fd4e8}.success{fill:#5fd1a5}.warning{fill:#ebb47a}.titanium{fill:#c8d2df}
+.still{display:none}.compact{display:none}@media(max-width:36.6px){.wide{display:none}.compact{display:inline}rect{y:68px;height:48px;rx:24px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}.motion{display:none}.still{display:inline}}</style>
+
+<rect x="1" y="87" width="51" height="32" rx="16" fill="#171f2c" stroke="#69aeff" stroke-width="1.2"/><text x="26.5" y="108.0" font-size="13" class="text wide" font-weight="500" text-anchor="middle">All</text><text x="26.5" y="100.0" font-size="23" class="text compact" font-weight="500" text-anchor="middle">All</text>
+</svg>

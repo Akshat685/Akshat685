@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="54" viewBox="0 0 320 54" role="img" aria-labelledby="title desc">
+<title id="title">3D preview</title><desc id="desc">Project links</desc>
+<style>text{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif}.mono{font-family:'JetBrains Mono',Consolas,'Liberation Mono','Courier New',monospace}.background{fill:#0d1117}.surface{fill:#11161f}.surface_elevated{fill:#171f2c}.border{fill:#263140}.text{fill:#f0f4fa}.muted{fill:#a4b3c6}.accent{fill:#69aeff}.secondary{fill:#4fd4e8}.success{fill:#5fd1a5}.warning{fill:#ebb47a}.titanium{fill:#c8d2df}
+.still{display:none}@media(max-width:195.2px){text{font-size:19px;transform:translateY(4px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}.motion{display:none}.still{display:inline}}</style>
+
+<rect x="-171.3" y="-380" width="482.6" height="432.6" rx="12" fill="#11161f" stroke="#263140" stroke-width="1.4"/><path transform="translate(4 13) scale(.9)" d="M1 4 8 0l7 4v8l-7 4-7-4zM1 4l7 4 7-4M8 8v8" stroke="#69aeff" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.4" fill="none"/><text x="25.0" y="25.0" font-size="13" class="accent" font-weight="500">3D preview</text>
+</svg>

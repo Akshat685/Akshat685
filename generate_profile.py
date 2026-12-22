@@ -7,6 +7,7 @@ from xml.etree import ElementTree
 
 import artwork
 import config
+import project_cards
 from github_data import CALENDAR, snapshot
 from profile_readme import PROJECT_PAGES, asset_url, project_section, readme
 
@@ -14,7 +15,7 @@ ROOT = Path(__file__).resolve().parent
 
 
 def load_media_bytes() -> dict[str, bytes]:
-    """Read committed 3D GIFs and application screenshots for content hashing."""
+    """Read committed 3D GIFs and project artwork for content hashing."""
     media = {}
     media_dir = ROOT / "assets" / "3d"
     if media_dir.exists():
@@ -23,7 +24,7 @@ def load_media_bytes() -> dict[str, bytes]:
             media[rel] = path.read_bytes()
     proj_dir = ROOT / "assets" / "projects"
     if proj_dir.exists():
-        for path in sorted(proj_dir.glob("*-app.png")):
+        for path in sorted(proj_dir.glob("*.svg")):
             rel = path.relative_to(ROOT).as_posix()
             media[rel] = path.read_bytes()
     return media
@@ -101,7 +102,6 @@ def preview(files: dict[str, str], media_bytes: dict[str, bytes]) -> str:
         "contributions-light.svg": (660, 266),
         "trophies-light.svg": (660, 114),
         "footer-light.svg": (660, 74),
-        **{f"{p.stem}-app.png": (1000, 563) for p in config.PROJECTS},
     }
     for fname, (iw, ih) in dims.items():
         def _add_dims(m: re.Match[str], w: int = iw, h: int = ih) -> str:
@@ -144,6 +144,8 @@ def main() -> None:
             ElementTree.fromstring(svg)
             files[f"{stem}{suffix}.svg"] = svg
 
+    for name, svg in project_cards.render(ROOT).items():
+        write(name, svg)
     media_bytes = load_media_bytes()
     files["README.md"] = readme(files, media_bytes)
     files["preview/index.html"] = preview(files, media_bytes)

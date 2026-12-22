@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="54" viewBox="0 0 180 54" role="img" aria-labelledby="title desc">
+<title id="title">Private / in progress</title><desc id="desc">Project links</desc>
+<style>text{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif}.mono{font-family:'JetBrains Mono',Consolas,'Liberation Mono','Courier New',monospace}.background{fill:#ffffff}.surface{fill:#f5f7fa}.surface_elevated{fill:#ebf0f6}.border{fill:#cfd8e5}.text{fill:#0e1726}.muted{fill:#42546a}.accent{fill:#1252a8}.secondary{fill:#0a6679}.success{fill:#0a6a4f}.warning{fill:#8f4b16}.titanium{fill:#556579}
+.still{display:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}.motion{display:none}.still{display:inline}}</style>
+
+<rect x="8.7" y="-380" width="482.6" height="432.6" rx="12" fill="#f5f7fa" stroke="#cfd8e5" stroke-width="1.4"/><text x="26.0" y="25.0" font-size="13" class="muted" font-weight="500">Private / in progress</text>
+</svg>
