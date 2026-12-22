@@ -16,11 +16,11 @@ ROOT = Path(__file__).resolve().parent
 
 
 def load_media_bytes() -> dict[str, bytes]:
-    """Read the inline WebP animations and shared project sheets for content hashing."""
+    """Read the inline AVIF animations and shared project sheets for content hashing."""
     media = {}
     media_dir = ROOT / "assets" / "3d"
     if media_dir.exists():
-        for path in sorted(media_dir.glob("*.webp")):
+        for path in sorted(media_dir.glob("*.avif")):
             rel = path.relative_to(ROOT).as_posix()
             media[rel] = path.read_bytes()
     proj_dir = ROOT / "assets" / "projects"
@@ -92,8 +92,8 @@ def preview(files: dict[str, str], media_bytes: dict[str, bytes]) -> str:
         )
     # Replace width="..." with explicit intrinsic width & height in preview HTML so CLS -> 0!
     dims = {
-        "hero-3d-light.webp": (720, 336),
-        "id-card-3d-light.webp": (300, 313),
+        "hero-3d-light.avif": (720, 336),
+        "id-card-3d-light.avif": (300, 313),
         "editor-light.svg": (400, 392),
         "stack-light.svg": (660, 304),
         "stats-light.svg": (400, 258),

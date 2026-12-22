@@ -150,7 +150,7 @@ def readme(files: dict[str, str], media_bytes: dict[str, bytes] | None = None) -
     )
 
     def animation(stem: str, alt: str, width: str = "100%") -> str:
-        dark, light = f"assets/3d/{stem}.webp", f"assets/3d/{stem}-light.webp"
+        dark, light = f"assets/3d/{stem}.avif", f"assets/3d/{stem}-light.avif"
         d_url = asset_url(dark, media[dark]) if dark in media else f"{RAW}{dark}"
         l_url = asset_url(light, media[light]) if light in media else f"{RAW}{light}"
         return picture(d_url, l_url, alt, width)

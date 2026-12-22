@@ -110,13 +110,13 @@ function display() {
   for (const source of document.querySelectorAll('source')) {
     source.dataset.scheme ||= source.media;
     source.media = source.dataset.scheme.includes(theme.value) ? 'all' : 'not all';
-    if (reduced && source.srcset.endsWith('.webp')) {
-      source.srcset = source.srcset.replace(/\.webp$/, '-static.png');
+    if (reduced && source.srcset.endsWith('.avif')) {
+      source.srcset = source.srcset.replace(/\.avif$/, '-static.png');
     }
   }
   for (const img of document.querySelectorAll('img')) {
-    if (reduced && img.src.endsWith('.webp')) {
-      img.src = img.src.replace(/\.webp$/, '-static.png');
+    if (reduced && img.src.endsWith('.avif')) {
+      img.src = img.src.replace(/\.avif$/, '-static.png');
     }
   }
 }

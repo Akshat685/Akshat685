@@ -148,7 +148,7 @@ class GraphicsTests(unittest.TestCase):
                 self.assertTrue(url.startswith(profile_readme.RAW), url)
                 path = ROOT / url.removeprefix(profile_readme.RAW).split("?")[0]
                 size += path.stat().st_size
-            self.assertLess(size, 1_000_000)
+            self.assertLess(size, 400_000)
 
     def test_city_hover_dates_match_calendar_and_tower_positions(self):
         calendar = gh.snapshot(True, gh.CALENDAR, calendar=True)[0]
@@ -256,7 +256,7 @@ class GraphicsTests(unittest.TestCase):
             self.assertTrue(root.findtext(NS + "title"))
             self.assertNotRegex(svg, r"@import|<script|foreignObject|href=.https?:")
             for image in root.iter(NS + "image"):
-                self.assertTrue(image.get("href").startswith("data:image/webp;base64,"))
+                self.assertTrue(image.get("href").startswith("data:image/avif;base64,"))
 
     def test_project_cards_and_category_pages(self):
         media = generate_profile.load_media_bytes()

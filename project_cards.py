@@ -49,15 +49,15 @@ def pill(p: c.Palette, label: str, width: int, selected: bool) -> tuple[int, int
     return width, 132, f'<g class="pill{width}">{body}</g>', css
 
 
-def card(p: c.Palette, project: c.Project, accent: str, webp: bytes) -> tuple[int, int, str, str]:
+def card(p: c.Palette, project: c.Project, accent: str, avif: bytes) -> tuple[int, int, str, str]:
     # SVGs loaded via <img> cannot fetch external screenshots.
-    image = b64encode(webp).decode("ascii")
+    image = b64encode(avif).decode("ascii")
     body = (
         f'<defs><clipPath id="screen-{project.stem}"><rect x="9" y="1" width="482" height="302" rx="12"/></clipPath></defs>'
         f'<rect x="8.7" y=".7" width="482.6" height="432.6" rx="12" fill="{p.surface}" '
         f'stroke="{p.border}" stroke-width="1.4"/>'
         f'<image x="9" y="1" width="482" height="271" clip-path="url(#screen-{project.stem})" '
-        f'preserveAspectRatio="xMidYMin slice" href="data:image/webp;base64,{image}"/>'
+        f'preserveAspectRatio="xMidYMin slice" href="data:image/avif;base64,{image}"/>'
         f'<path class="wide" d="M9 272H491" stroke="{p.border}"/>'
         '<g class="wide">'
         + text(26, 304, project.name, 18, weight=700, tracking=-0.35)
@@ -140,7 +140,7 @@ def render(root: Path) -> dict[str, str]:
         assets[f"{DIRECTORY}/controls{suffix}.svg"] = sprite(p, parts)
         cards = {}
         for project, accent in zip(c.PROJECTS, p.art, strict=True):
-            webp = (root / DIRECTORY / f"{project.stem}-app.webp").read_bytes()
-            cards[project.stem] = card(p, project, accent, webp)
+            avif = (root / DIRECTORY / f"{project.stem}-app.avif").read_bytes()
+            cards[project.stem] = card(p, project, accent, avif)
         assets[f"{DIRECTORY}/cards{suffix}.svg"] = sprite(p, cards)
     return assets
