@@ -15,18 +15,25 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Read profile colors
+        id: colors
+        run: python3 -c "from profile_readme import snake_settings; snake_settings()" >> "$GITHUB_OUTPUT"
 
       - name: Generate snake SVG
-        uses: Platane/snk/svg-only@v3
+        uses: Platane/snk/svg-only@d8f6715049803e982ee5ff501b6b9b7d5deeb09b # v3.5.0
         with:
-          github_user_name: Akshat685
+          github_user_name: ${{ steps.colors.outputs.user }}
           outputs: |
-            dist/github-snake.svg
-            dist/github-snake-dark.svg?palette=github-dark&color_snake=#4ade80&color_dots=#1a0533,#4c1d95,#7c3aed,#c026d3,#f472b6
+            dist/github-snake.svg?${{ steps.colors.outputs.light }}
+            dist/github-snake-dark.svg?palette=github-dark&${{ steps.colors.outputs.dark }}
 
       - name: Push to output branch
-        uses: JamesIves/github-pages-deploy-action@v4
+        uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
         with:
           branch: output
           folder: dist
+          force: false

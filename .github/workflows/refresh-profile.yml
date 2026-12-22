@@ -1,0 +1,41 @@
+name: Refresh profile artwork
+
+on:
+  schedule:
+    - cron: "17 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.11"
+      - name: Generate from public activity
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python generate_profile.py
+      - name: Validate the generated files
+        run: python -m unittest discover -s tests
+      - name: Commit changed profile assets only
+        run: |
+          git add -- ./*.svg README.md public-stats.json public-calendar.json
+          if git diff --cached --quiet; then
+            echo "Profile is current"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh public profile artwork"
+          git push
