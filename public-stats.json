@@ -1,16 +1,15 @@
 {
-  "commits": 355,
+  "commits": 386,
   "followers": 0,
   "issues": 0,
   "languages": {
-    "CSS": 866795,
+    "CSS": 887185,
     "Dockerfile": 4085,
-    "HTML": 2592315,
-    "JavaScript": 1231161,
+    "HTML": 2682295,
+    "JavaScript": 1362071,
     "PowerShell": 8058,
-    "Python": 62573,
-    "Rich Text Format": 89898,
-    "TypeScript": 1437591
+    "Python": 102910,
+    "TypeScript": 1604310
   },
   "originals": 22,
   "prs": 3,
